@@ -26,7 +26,7 @@ The default **replay** mode runs offline after installation. It uses hand-author
 | [01 · One inference](notebooks/01-inference.ipynb) | Send one question through the Responses interface. | Which information reaches the model in this request? |
 | [02 · Chat history](notebooks/02-chat-history.ipynb) | Carry the user's and assistant's messages into the next request. | How does “the free plans” acquire a meaning? |
 | [03 · One tool call](notebooks/03-tool-calling.ipynb) | Advertise a Python function, execute the requested arguments, and return its result. | Which ID links the observation to the call? Who decides what comes next? |
-| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Ask for the next action on every pass, with the goal, instructions, available tools, and history. | What prompts another lookup? When does the agent answer, ask, or report that it's stuck? |
+| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Run a chat until `/exit`. Inside each turn the model chooses its next action from the goal, instructions, tools, and history. | What prompts another lookup? When does the agent answer, ask, or report that it's stuck? |
 | [05 · Session restart](notebooks/05-session-restart.ipynb) | Checkpoint an unfinished turn, discard the in-memory session, and resume from disk. | Which work and how much of the lookup budget survive? |
 | [06 · Context compaction](notebooks/06-context-compaction.ipynb) | Remove repeated evidence from the model input while preserving the complete session record. | Which tool calls and results must travel together? |
 
@@ -43,7 +43,7 @@ export AGENT_UNROLLED_MODE=live
 jupyter lab notebooks/04-agent-loop.ipynb
 ```
 
-The live path uses the official OpenAI Python SDK with `gpt-6-luna`. Set `OPENAI_MODEL` to use another Responses API model with function calling. In live mode you can change the question and observe which action the model chooses. Wording, tool order, and web results can vary. To return to the saved examples, set `AGENT_UNROLLED_MODE=replay` before launching a new Jupyter session.
+The live path uses the official OpenAI Python SDK with `gpt-6-luna`. Set `OPENAI_MODEL` to use another Responses API model with function calling. In module 04, set `interactive = True` and run that cell to type your own messages. Enter `/exit` at the prompt to close the chat. Wording, tool order, and web results can vary. To return to the saved examples, set `AGENT_UNROLLED_MODE=replay` before launching a new Jupyter session.
 
 ## Compare the primitive with an open-source runtime
 
