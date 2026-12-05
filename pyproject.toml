@@ -12,11 +12,7 @@ dependencies = [
     "ipykernel>=6,<8",
     "jupyterlab>=4,<5",
     "openai>=2.8.1,<4",
-    "tavily-python>=0.8.5,<1",
 ]
 
 [tool.setuptools]
 packages = ["agent_unrolled"]
-
-[tool.setuptools.package-data]
-agent_unrolled = ["data/docs/*.md", "data/*.json"]

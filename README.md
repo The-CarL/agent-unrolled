@@ -2,49 +2,46 @@
 
 Build an LLM agent in Python from a single model call. Follow each pass through the loop as the model uses conversation history to choose a tool, ask for clarification, or return an answer.
 
+The first notebook asks for the capital of France. From the second notebook on, the same user wants to book 30 minutes with Jo. Each notebook adds one capability the previous version lacked. By the end, you can interrupt the process, reopen it, and inspect the meeting it actually recorded in a local SQLite calendar. The calendar contains sample availability for two people. All times are UTC.
+
 ## Run the notebooks
 
-Use Python 3.10 or later in a terminal.
+Use Python 3.10 or later. From a clone of this repository, you can launch the first notebook with uv:
 
 ```bash
-git clone https://github.com/The-CarL/agent-unrolled.git
-cd agent-unrolled
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-jupyter lab notebooks/01-inference.ipynb
+uv run jupyter lab notebooks/01-inference.ipynb
 ```
 
-On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`. In JupyterLab, select the Python kernel from this environment and choose **Run → Run All Cells**. Each notebook starts from an empty kernel and includes its example output. **Restart Kernel and Run All Cells** resets a replay to its first response.
+For the Jupyter Notebook interface, use `uv run --with notebook jupyter notebook notebooks/01-inference.ipynb`. With pip, activate a virtual environment, run `python -m pip install -e .`, and then `jupyter lab notebooks/01-inference.ipynb`.
 
-The default **replay** mode runs offline after installation. It uses hand-authored model responses and a saved public search passage. Local document search, tool execution, checkpointing, and compaction run as Python code. The fixtures give every reader the same decisions to inspect.
+Choose **Restart Kernel and Run All Cells**. Each notebook runs independently and includes its saved output. The default **replay** mode supplies hand-authored model responses so the walk can run offline after installation. Python still executes the tools, records bookings, and writes and reloads the checkpoint.
 
 ## The walk
 
-| Module | What you build | What to look for |
-| --- | --- | --- |
-| [01 · One inference](notebooks/01-inference.ipynb) | Send one question through the Responses interface. | Which information reaches the model in this request? |
-| [02 · Chat history](notebooks/02-chat-history.ipynb) | Carry the user's and assistant's messages into the next request. | How does “the free plans” acquire a meaning? |
-| [03 · One tool call](notebooks/03-tool-calling.ipynb) | Advertise a Python function, execute the requested arguments, and return its result. | Which ID links the observation to the call? Who decides what comes next? |
-| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Run a chat until `/exit`. Inside each turn the model chooses its next action from the goal, instructions, tools, and history. | What prompts another lookup? When does the agent answer, ask, or report that it's stuck? |
-| [05 · Session restart](notebooks/05-session-restart.ipynb) | Checkpoint an unfinished turn, discard the in-memory session, and resume from disk. | Which work and how much of the lookup budget survive? |
-| [06 · Context compaction](notebooks/06-context-compaction.ipynb) | Remove repeated evidence from the model input while preserving the complete session record. | Which tool calls and results must travel together? |
+| Module | What you can see in the code |
+| --- | --- |
+| [01 · One inference](notebooks/01-inference.ipynb) | One string goes into a single OpenAI Responses call and text comes back. Inspect what the application supplies and where `instructions` fits. |
+| [02 · From Q&A to a chatbot](notebooks/02-chat-history.ipynb) | Put inference inside a read/reply loop. Try the same two messages with independent requests, then send a message list and see what “June 7 or 8” refers to. |
+| [03 · One tool call](notebooks/03-tool-calling.ipynb) | Write a local availability lookup, expose its argument schema, execute the model's request, and match the result by call ID. |
+| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Keep chatting until `/exit`. Inside one turn the model can check another date, book a slot, ask for clarification, or return an answer. Inspect the calendar after the reply. |
+| [05 · Session restart](notebooks/05-session-restart.ipynb) | Stop after two availability checks, reopen the calendar and conversation from disk, and resume with the remaining tool budget. |
+| [06 · Context compaction](notebooks/06-context-compaction.ipynb) | Drop a redundant availability read from the next model input. Keep the booking, the observations around it, and the unfinished turn. |
 
-The running example is a sales engineer checking whether a fictional product offers twice Slack's searchable message history. The first internal hit says **180 days of retention**. The agent has to decide whether that establishes how far back a customer can **search**. A narrow follow-up retrieves the missing policy. The task supplies the example data. The loop accepts the instructions, tool schemas, and Python functions you give it. [Sample internal docs](agent_unrolled/data/docs) · [Slack's public policy](https://slack.com/help/articles/27204752526611-Feature-limitations-on-the-free-version-of-Slack)
+Follow the second user turn in modules 02 through 05. The user specifies **June 7 or 8, 2027, at or after 13:00 UTC**. June 7 has openings, but both are too early. June 8 has two eligible times. The agent can use that first result to decide to check the second day, then call the booking tool and give the user a confirmation. The replay takes this path. In live mode the model chooses its own actions.
 
-The build follows capabilities that came together in early LLM applications. ReAct demonstrated an action-and-observation loop in 2022. In 2023, role-tagged chat messages and structured function calls became familiar API primitives. The notebooks use today's SDK so you can rebuild those steps in one environment. [ReAct](https://arxiv.org/abs/2210.03629) · [Chat Completions launch](https://openai.com/index/introducing-chatgpt-and-whisper-apis/) · [Function calling launch](https://openai.com/index/function-calling-and-other-api-updates/)
+The build order lets you inspect each capability on its own. Historically, the pieces overlapped. ReAct demonstrated an action-and-observation loop in 2022. In 2023, role-tagged chat messages and structured function calls became familiar API primitives. [ReAct](https://arxiv.org/abs/2210.03629) · [Chat Completions launch](https://openai.com/index/introducing-chatgpt-and-whisper-apis/) · [Function calling launch](https://openai.com/index/function-calling-and-other-api-updates/)
 
 ## Try a live model
 
-Set `OPENAI_API_KEY` in your shell and enable live mode before starting Jupyter. For live public search, also set `TAVILY_API_KEY`. Keys belong in the environment. The notebooks read them there.
+Set `OPENAI_API_KEY` in your shell, then enable live mode before launching Jupyter:
 
 ```bash
 export AGENT_UNROLLED_MODE=live
-jupyter lab notebooks/04-agent-loop.ipynb
+uv run jupyter lab notebooks/01-inference.ipynb
 ```
 
-The live path uses the official OpenAI Python SDK with `gpt-6-luna`. Set `OPENAI_MODEL` to use another Responses API model with function calling. In module 04, set `interactive = True` and run that cell to type your own messages. Enter `/exit` at the prompt to close the chat. Wording, tool order, and web results can vary. To return to the saved examples, set `AGENT_UNROLLED_MODE=replay` before launching a new Jupyter session.
+The live path uses `OpenAI()` and the Responses API. The default model is `gpt-6-luna`. Set `OPENAI_MODEL` to try another Responses model with function calling. The calendar stays local in both modes. In module 04, set `interactive = True` in the chat cell to type your own turns. Enter `/exit` to close the session.
 
-## Compare the primitive with an open-source runtime
+## Compare with an open-source runtime
 
-Pause at a tool result in the fourth notebook. The model needs to decide whether the evidence answers the question. Follow the same point through the [smolagents loop](https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607). Then take the interruption from module 05 and trace the equivalent [LangGraph checkpoint](https://docs.langchain.com/oss/python/langgraph/persistence). Where do you see the goal, the latest observation, and the remaining work when execution resumes?
+Pause after the first day's availability comes back. Where can you see the user's time constraint, the observation, and the tools available for the next decision in [smolagents](https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607)? Then take the interruption from module 05 and trace the equivalent [LangGraph checkpoint](https://docs.langchain.com/oss/python/langgraph/persistence). Which state would you inspect to tell whether the meeting was already booked?
