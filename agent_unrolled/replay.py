@@ -6,48 +6,40 @@ from dataclasses import dataclass
 from openai.types.responses import Response
 
 
-SLACK_SOURCE = (
-    "https://slack.com/help/articles/"
-    "27204752526611-Feature-limitations-on-the-free-version-of-Slack"
-)
-CLARIFICATION = "Which plans are you comparing?"
-ANSWER = (
-    "Customers on either free plan can search the past 90 days of messages. "
-    "Drop the ‘twice as much’ claim.\n\n"
-    f"Sources: docs/search.md and {SLACK_SOURCE}"
-)
+CLARIFICATION = "Which days and times work for you?"
+CONFIRMATION = "Booked 30 minutes with Jo on June 8, 2027, from 13:30 to 14:00 UTC."
 
 
 @dataclass(frozen=True)
 class ToolRequest:
     key: str
     name: str
-    query: str
+    args: dict
 
 
-PLAN = ToolRequest("plan", "search_internal", "free plan message history")
-SLACK = ToolRequest(
-    "slack", "search_web", "Slack free plan searchable message history site:slack.com"
-)
-SEARCH_WINDOW = ToolRequest(
-    "search_window", "search_internal", "how far back can free users search messages"
-)
-CLAIM_CHECK = (PLAN, SLACK, SEARCH_WINDOW, ANSWER)
+FIRST_DAY = ToolRequest("june_7", "available_slots", {"day": "2027-06-07"})
+SECOND_DAY = ToolRequest("june_8", "available_slots", {"day": "2027-06-08"})
+BOOK = ToolRequest("booking", "book_meeting", {"day": "2027-06-08", "time": "13:30"})
+BOOKING_TURN = (FIRST_DAY, SECOND_DAY, BOOK, CONFIRMATION)
 
 SCENARIOS = {
-    "inference": (CLARIFICATION,),
-    "chat": (CLARIFICATION, "How far back can customers search on your free plan?"),
-    "tool": (
-        PLAN,
-        "Our plan sheet says the free plan retains message history for 180 days "
-        "(docs/plans.md). I still need the search limit.",
+    "inference": ("Paris.",),
+    "single_turn": (CLARIFICATION, "Who are you meeting, and for how long?"),
+    "chat": (
+        CLARIFICATION,
+        "You need 30 minutes with Jo on June 7 or 8 from 13:00 UTC onward. "
+        "I need calendar access to check those times and book a meeting.",
     ),
-    "loop": (CLARIFICATION, *CLAIM_CHECK),
-    "resume": CLAIM_CHECK,
-    "resume_after_two": (SEARCH_WINDOW, ANSWER),
+    "tool": (
+        FIRST_DAY,
+        "The openings on June 7 are 09:00 and 12:00 UTC. Both are before 13:00.",
+    ),
+    "loop": (CLARIFICATION, *BOOKING_TURN),
+    "resume": BOOKING_TURN,
+    "resume_after_two": (BOOK, CONFIRMATION),
     "blocked": (
-        ToolRequest("quasar", "search_internal", "quasar"),
-        "I couldn't verify the claim. The internal search returned no evidence.",
+        FIRST_DAY,
+        "There are no openings from 13:00 UTC on June 7. The meeting is still unbooked.",
     ),
 }
 
@@ -64,7 +56,7 @@ class ReplayClient:
         self._next_step = 0
         self.responses = self
 
-    def create(self, *, model, tools=None, tool_choice="auto", parallel_tool_calls=False, **_):
+    def create(self, *, model, input=None, tools=None, tool_choice="auto", parallel_tool_calls=False, **_):
         if self._next_step == len(self._steps):
             raise RuntimeError(f"Replay scenario {self._scenario!r} is exhausted. Make a fresh client.")
 
@@ -85,12 +77,18 @@ class ReplayClient:
                 "id": f"fc_replay_{step.key}",
                 "call_id": f"call_replay_{step.key}",
                 "name": step.name,
-                "arguments": json.dumps({"query": step.query}),
+                "arguments": json.dumps(step.args),
                 "status": "completed",
             }
         else:
             if tool_choice == "required" or forced_name:
                 raise RuntimeError(f"Replay scenario {self._scenario!r} expects a text reply at this step.")
+            if step == CONFIRMATION:
+                booking_id = self._booking_id(input)
+                if booking_id:
+                    step = f"{CONFIRMATION} Booking ID: {booking_id}"
+                else:
+                    step = "I couldn't confirm a booking for June 8 at 13:30 UTC."
             item = {
                 "type": "message",
                 "id": f"msg_replay_{self._scenario}_{self._next_step}",
@@ -112,3 +110,25 @@ class ReplayClient:
         })
         self._next_step += 1
         return response
+
+    @staticmethod
+    def _booking_id(items):
+        if not isinstance(items, list):
+            return None
+        for item in reversed(items):
+            if item.get("type") != "function_call_output":
+                continue
+            if item["call_id"] != f"call_replay_{BOOK.key}":
+                return None
+            try:
+                receipt = json.loads(item["output"])
+            except (TypeError, ValueError):
+                return None
+            if (
+                isinstance(receipt, dict)
+                and receipt.get("status") == "booked"
+                and all(receipt.get(k) == v for k, v in BOOK.args.items())
+            ):
+                return receipt.get("meeting_id")
+            return None
+        return None

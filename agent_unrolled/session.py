@@ -29,30 +29,45 @@ def load_session(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def _repeated_search(step, seen):
+def _repeated_availability(step, latest):
     calls = [item for item in step if item.get("type") == "function_call"]
-    if len(calls) != 1 or calls[0]["name"] not in {"search_internal", "search_web"}:
-        return False
     output = step[-1]
-    if output["call_id"] != calls[0]["call_id"]:
+    if (
+        len(calls) != 1
+        or calls[0].get("name") != "available_slots"
+        or calls[0].get("call_id") != output.get("call_id")
+    ):
+        # A booking or another tool could have changed the calendar.
+        latest.clear()
         return False
     try:
-        hits = json.loads(output["output"])
-        if not isinstance(hits, list) or not hits:
-            return False
-        passages = {(hit["source"], hit["passage"]) for hit in hits}
+        args = json.loads(calls[0]["arguments"])
+        slots = json.loads(output["output"])
     except (KeyError, TypeError, ValueError):
+        latest.clear()
         return False
-    repeated = passages <= seen
-    seen.update(passages)
+    if not (
+        isinstance(args, dict) and set(args) == {"day"} and isinstance(args["day"], str)
+        and isinstance(slots, dict) and set(slots) == {"day", "times"}
+        and slots["day"] == args["day"] and isinstance(slots["times"], list)
+    ):
+        latest.clear()
+        return False
+
+    day = args["day"]
+    repeated = latest.get(day) == slots
+    if day in latest and not repeated:
+        # An intervening change also makes our other cached reads uncertain.
+        latest.clear()
+    latest[day] = slots
     return repeated and not any(item.get("role") == "assistant" for item in step)
 
 
 def compact_history(items):
-    """Project completed turns, removing entire searches that repeated known passages."""
+    """Remove complete availability reads that repeat an unchanged calendar observation."""
     kept = []
     step = []
-    seen = set()
+    latest = {}
     for item in items:
         if item.get("role") == "user":
             kept.extend(step)
@@ -61,7 +76,7 @@ def compact_history(items):
             continue
         step.append(item)
         if item.get("type") == "function_call_output":
-            if not _repeated_search(step, seen):
+            if not _repeated_availability(step, latest):
                 kept.extend(step)
             step = []
     return kept + step
