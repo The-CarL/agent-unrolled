@@ -5,9 +5,6 @@ const react = "https://arxiv.org/abs/2210.03629";
 
 export const chapters = [
   {
-    title: "A rule can come from examples",
-    years: "1959–1995",
-    landmark: "Samuel’s checkers",
     summary: "Fitting rules to examples moved some of the work of specifying behavior into the data. One program could adapt to new observations, and how it did on unseen data became part of deciding whether it worked. The features people supplied still shaped what it could learn.",
     change: "The developer chooses a model family and an objective. The training data helps determine which rule the program uses.",
     limit: "A cutoff can capture a preference for later meetings. It has no feature for who is invited or whether the room is free.",
@@ -47,9 +44,6 @@ cutoff = min(range(24), key=mistakes)`,
     ],
   },
   {
-    title: "Layers learn how inputs interact",
-    years: "1958–2012",
-    landmark: "AlexNet",
     summary: "Neural networks also learn from examples. Training hidden layers lets them learn intermediate features for the task. AlexNet showed what that could mean for image recognition at scale. Architectures and objectives suited to text would extend the same idea to language.",
     change: "An intermediate layer can learn different transformations of the same inputs and pass them to the next layer.",
     limit: "A network can fit every sample in a toy dataset. To learn whether it will generalize, test on data it did not train on.",
@@ -88,9 +82,6 @@ _, prediction = forward((0, 1), *weights)`,
     ],
   },
   {
-    title: "Text generation becomes a conversation",
-    years: "2017–2023",
-    landmark: "Transformer",
     summary: "Large pretrained language models made text generation reusable across many tasks. Chat interfaces and role-tagged messages let applications carry meaning across turns by supplying earlier context. A goal stated in one turn can now guide a reply several turns later.",
     change: "Role-tagged context lets one model call continue what a previous call started.",
     limit: "Conversation history lets a model refer back to the request. The app still needs a way to read availability or record a booking.",
@@ -138,9 +129,6 @@ while (text := read_user().strip()) != "/exit":
     ],
   },
   {
-    title: "An observation can change the next move",
-    years: "1995–2025",
-    landmark: "ReAct",
     summary: "Tool calling gave language-model applications a way to act on a goal. ReAct had already shown why feeding the result of an action back into the model mattered. A single user request could lead to several decisions informed by fresh observations, with a reply at the end.",
     change: "Within a turn, the model can use a tool's result to choose another action. The application owns tool access, execution, and the stopping budget.",
     limit: "Calls can fail or return misleading data. Store the observation and the action it belongs to so an interrupted turn can resume with its remaining budget.",
@@ -203,11 +191,7 @@ def run_turn(history, tools, functions, remaining):
     ],
   },
   {
-    title: "A team needs a coordination rule",
-    years: "1987–2026",
-    landmark: "Compiler team",
     summary: "In an early swarm simulation, a flock formed from each bird following its neighbors. Modern agent teams can coordinate through messages, handoffs, or shared work. In a 2026 compiler project, coding agents used a Git repository to claim tasks, and tests told them when their changes worked together.",
-    closing: "In ReAct, a search result could change one model’s next move. In the compiler project, a failing test could redirect work across a shared repository. The feedback loop is recognizable in both. What changed is whose observation can steer whose next decision.",
     change: "Separate actors can hold distinct context and tools and communicate through a defined handoff or shared state.",
     limit: "More actors add communication, cost, and ways to disagree. Access to shared resources, termination, and responsibility for a final action still need a design.",
     milestones: [

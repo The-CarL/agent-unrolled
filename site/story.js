@@ -1,289 +1,253 @@
-import { chapters } from "./chapters.js";
-import { mountExhibit } from "./exhibits.js";
-import { mountLandscape } from "./landscape.js";
+import { scenes } from "./scenes.js";
+import { renderNotes } from "./notes.js";
+import { createScore } from "./sound.js";
+import { createParticles } from "./particles.js";
 
-const repo = "https://github.com/The-CarL/agent-unrolled/blob/main/";
-const stops = [
-  { id: "statistical-learning", name: "Statistical learning", year: "1959" },
-  { id: "neural-networks", name: "Neural networks", year: "2012" },
-  { id: "language-models", name: "Language models", year: "2017" },
-  { id: "tool-using-agents", name: "Tool-using agents", year: "2022" },
-  { id: "agent-teams", name: "Agent teams", year: "2026" },
-];
-const views = [
-  { id: "experiment", name: "Experiment" },
-  { id: "history", name: "Breakthroughs" },
-  { id: "code", name: "Under the hood" },
-];
+const find = selector => document.querySelector(selector);
+const rail = find("#rail");
+const directory = find("#directory");
+const explore = find("#explore");
+const lenses = [...document.querySelectorAll("[data-lens]")];
+const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const portrait = matchMedia("(max-width:720px) and (orientation:portrait)");
+const page = document.documentElement;
+const score = createScore();
+const artwork = createParticles(find("#universe"), find("#annotations"));
+const colors = ["#beafff", "#ffb286", "#c1a5ff", "#80e9dd", "#f7b987", "#ffadbc"];
+const panels = [find("#intro")];
+const stops = [{ name: "Introduction", id: "overview", year: "Intro" }, ...scenes];
+const last = 2 * scenes.length;
+let current = 0;
+let unit = 0;
+let reduced = systemMotion.matches;
+let changingRoute = false;
+let focusStep;
 
-const byId = id => document.getElementById(id);
-const eras = byId("eras");
-const tabs = byId("views");
-const panel = byId("chapter-panel");
-
-function el(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text) element.textContent = text;
-  return element;
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text) node.textContent = text;
+  return node;
 }
 
-function link(label, href, className) {
-  const element = el("a", className, label);
-  element.href = href;
-  return element;
-}
-
-function chapterUrl(index, view = "experiment") {
-  const suffix = view === "experiment" ? "" : "/" + view;
-  return "#" + stops[index].id + suffix;
-}
-
-function buildNavigation() {
+function setup() {
   stops.forEach((stop, index) => {
-    const a = link("", chapterUrl(index), "era");
-    a.append(
-      el("span", "era-date", stop.year),
-      el("span", "era-track"),
-      el("span", "era-name", stop.name),
-      el("span", "era-landmark", chapters[index].landmark)
-    );
-    eras.append(a);
+    const dot = make("a", "stop", stop.year);
+    dot.setAttribute("aria-label", index ? stop.year + " · " + stop.name : stop.name);
+    dot.href = "#" + stop.id;
+    dot.title = stop.name;
+    dot.style.left = 100 * index / scenes.length + "%";
+    rail.append(dot);
+    const item = make("a", "destination");
+    item.href = dot.hash;
+    item.append(make("small", "", stop.year), make("span", "", stop.name), make("span", "arrow"));
+    find(".contents").append(item);
   });
-  views.forEach(({ id, name }) => {
-    const button = el("button", "lens", name);
-    button.id = "view-" + id;
-    button.type = "button";
-    button.setAttribute("role", "tab");
-    button.setAttribute("aria-controls", "chapter-panel");
-    button.addEventListener("click", () => selectView(id));
-    tabs.append(button);
-  });
-  tabs.addEventListener("keydown", event => {
-    const positions = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
-    if (!(event.key in positions)) return;
-    event.preventDefault();
-    const current = Array.from(tabs.children).indexOf(document.activeElement);
-    const jump = positions[event.key];
-    const index = Number.isFinite(jump)
-      ? (current + jump + views.length) % views.length
-      : jump < 0 ? 0 : views.length - 1;
-    selectView(views[index].id);
-    tabs.children[index].focus();
-  });
-}
-
-function takeaway(heading, text) {
-  const block = el("section", "takeaway");
-  block.append(el("h3", "eyebrow", heading), el("p", "", text));
-  return block;
-}
-
-// Keep an experiment in progress when a reader opens a source or inspects its code.
-const experiments = new Map();
-function experimentView(chapter, index) {
-  const mount = experiments.get(index) ?? el("div", "experiment-mount");
-  const takeaways = el("div", "takeaways");
-  takeaways.append(takeaway("What became possible", chapter.change), takeaway("Where it breaks", chapter.limit));
-  panel.append(mount, takeaways);
-  if (!experiments.has(index)) {
-    mountExhibit(mount, index);
-    experiments.set(index, mount);
-  }
-}
-
-function historyView(chapter) {
-  panel.append(
-    el("h3", "panel-heading", "The breakthroughs"),
-    el("p", "panel-note", "The timeline marks one turning point per chapter. Its roots often reach back into earlier decades.")
-  );
-  const list = el("ol", "past-list");
-  chapter.milestones.forEach(milestone => {
-    const row = el("li");
-    const description = el("div");
-    description.append(el("h4", "past-title", milestone.title), el("p", "", milestone.body));
-    const source = link("Read source", milestone.url, "text-link past-source external");
-    source.setAttribute("aria-label", "Read source for " + milestone.title);
-    row.append(el("span", "past-year", milestone.year), description, source);
-    list.append(row);
-  });
-  panel.append(list);
-}
-
-function codeLinks(title, entries) {
-  const block = el("section", "links-block");
-  block.append(el("h4", "eyebrow", title));
-  entries.forEach(entry => block.append(link(entry.label, entry.url ?? repo + entry.path, "text-link external")));
-  return block;
-}
-
-function codeView(chapter) {
-  panel.append(el("h3", "panel-heading", "Inside the implementation"), el("p", "panel-note", chapter.technical));
-  const grid = el("div", "code-layout");
-  const box = el("div", "codebox");
-  const head = el("div", "codehead");
-  head.append(el("span", "eyebrow", "Python excerpt"));
-  const pre = el("pre");
-  const code = el("code", "", chapter.code);
-  pre.append(code);
-  if (navigator.clipboard?.writeText) {
-    const copy = el("button", "", "Copy code");
-    copy.type = "button";
-    copy.setAttribute("aria-live", "polite");
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(chapter.code);
-        copy.textContent = "Copied";
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copy.textContent = "Code selected";
-      }
-    });
-    head.append(copy);
-  }
-  box.append(head, pre);
-  const references = el("div");
-  references.append(codeLinks("Code & notebooks", chapter.artifacts), codeLinks("Further reading", chapter.sources));
-  grid.append(box, references);
-  panel.append(grid);
-}
-
-function pagerLink(label, name, href, className) {
-  const a = link("", href, className);
-  a.append(el("span", "eyebrow", label), el("span", "pager-name", name));
-  return a;
-}
-
-let chapterIndex = 0;
-let selectedView;
-function render(index, view) {
-  const chapter = chapters[index];
-  chapterIndex = index;
-  selectedView = view;
-  byId("chapter-count").textContent = "Chapter " + String(index + 1).padStart(2, "0") + " / 05";
-  byId("chapter-period").textContent = chapter.years;
-  byId("chapter-title").textContent = chapter.title;
-  byId("chapter-summary").textContent = chapter.summary;
-  [...eras.children].forEach((a, i) => {
-    if (i === index) a.setAttribute("aria-current", "step");
-    else a.removeAttribute("aria-current");
-  });
-  views.forEach(({ id }, i) => {
-    const tab = tabs.children[i];
-    tab.setAttribute("aria-selected", String(id === view));
-    tab.tabIndex = id === view ? 0 : -1;
-  });
-  panel.setAttribute("aria-labelledby", "view-" + view);
-  panel.replaceChildren();
-  if (view === "history") historyView(chapter);
-  else if (view === "code") codeView(chapter);
-  else experimentView(chapter, index);
-  byId("closing").hidden = !chapter.closing;
-  byId("closing-text").textContent = chapter.closing ?? "";
-  const previous = index ? pagerLink("← Previous chapter", stops[index - 1].name, chapterUrl(index - 1), "pager-prev")
-                         : pagerLink("↑ Overview", "From prediction to agency", "#overview", "pager-prev");
-  const next = index < stops.length - 1 ? pagerLink("Next chapter →", stops[index + 1].name, chapterUrl(index + 1), "pager-next")
-                                        : pagerLink("Explore again ↑", "Back to the timeline", "#timeline", "pager-next");
-  byId("pager").replaceChildren(previous, next);
-}
-
-function selectView(id) {
-  if (id !== selectedView || location.hash !== chapterUrl(chapterIndex, id)) {
-    history.pushState(null, "", chapterUrl(chapterIndex, id));
-    render(chapterIndex, id);
-    markNav(false);
-  }
-}
-
-function markNav(isOverview) {
-  const overview = byId("nav-overview");
-  const timeline = byId("nav-timeline");
-  (isOverview ? timeline : overview).removeAttribute("aria-current");
-  (isOverview ? overview : timeline).setAttribute("aria-current", "location");
-}
-
-function route({ initial = false, focus = false } = {}) {
-  const [slug, view] = location.hash.slice(1).split("/");
-  const index = stops.findIndex(stop => stop.id === slug);
-  if (index < 0) {
-    if (!selectedView) render(0, "experiment");
-    markNav(slug !== "timeline");
-    if (slug === "overview" || slug === "timeline") {
-      if (focus) {
-        const focusTarget = slug === "overview" ? document.querySelector(".masthead .brand") : byId("timeline-title");
-        focusTarget.focus({ preventScroll: true });
-      }
-      byId(slug).scrollIntoView();
+  scenes.forEach(scene => {
+    for (const [part, text] of scene.beats.entries()) {
+      const panel = make("section", "beat");
+      panel.inert = true;
+      const headline = make("h2", "", text.title);
+      headline.id = scene.id + "-title-" + part;
+      panel.setAttribute("aria-labelledby", headline.id);
+      const era = make("div", "eyeline", scene.year);
+      era.append(make("span", "bar"), document.createTextNode(scene.name));
+      const exploreLink = make("a", "read-more");
+      exploreLink.href = "#" + scene.id + "/experiment";
+      exploreLink.setAttribute("aria-haspopup", "dialog");
+      const icon = make("span", "circle");
+      icon.append(make("span", "plus"));
+      exploreLink.append(icon, document.createTextNode("Explore the mechanics"));
+      panel.append(era, headline, make("p", "", text.body), exploreLink);
+      find("#story").append(panel);
+      panels.push(panel);
     }
+  });
+  for (let i = 0; i <= last; i++) find(".scroll-region").append(make("div", "stop-area"));
+}
+
+function chapter(step) {
+  return Math.ceil(step / 2);
+}
+
+function address(step) {
+  return "#" + stops[chapter(step)].id + (step && step % 2 === 0 ? "/2" : "");
+}
+
+function markActive(node, isActive) {
+  if (isActive) node.setAttribute("aria-current", "step");
+  else node.removeAttribute("aria-current");
+}
+
+function setStep(step) {
+  const index = chapter(step);
+  const stop = stops[index];
+  panels[current].classList.remove("active");
+  panels[current].inert = true;
+  current = step;
+  panels[step].classList.add("active");
+  panels[step].inert = false;
+  page.style.setProperty("--accent", colors[index]);
+  for (const [i, dot] of [...rail.children].entries()) {
+    markActive(dot, i === index);
+    dot.classList.toggle("visited", i < index);
+    markActive(find(".contents").children[i], i === index);
+  }
+  find("#previous").disabled = step === 0;
+  find("#next").classList.toggle("restart", step === last);
+  find("#next").setAttribute("aria-label", step === last ? "Return to beginning" : "Next scene");
+  document.title = (index ? stop.year + " · " + stop.name : "From prediction to agency") + " · Agent Unrolled";
+  score.setScene(index);
+  find("#narration").textContent = index
+    ? stop.year + ". " + stop.name + ". " + panels[step].querySelector("h2").textContent + ". " + panels[step].querySelector("p").textContent
+    : "From prediction to agency. " + find("#intro p").textContent;
+}
+
+function paint() {
+  const position = Math.max(0, Math.min(last, scrollY / unit));
+  const step = Math.round(position);
+  if (current !== step) {
+    setStep(step);
+    if (!explore.open && !changingRoute) history.replaceState(null, "", address(step));
+  }
+  if (step === focusStep) {
+    const title = panels[step].querySelector("h1, h2");
+    title.tabIndex = -1;
+    title.focus({preventScroll:true});
+    focusStep = undefined;
+  }
+  const phase = position - step;
+  const travel = Math.max(0, Math.min(1, (Math.abs(phase) - .14) / .36));
+  const easing = travel * travel * (3 - 2 * travel);
+  const offset = reduced ? 0 : -Math.sign(phase) * easing * 30;
+  panels[step].style.transform = "translateY(calc(" + (portrait.matches ? "0%" : "-50%") + " + " + offset + "px))";
+  panels[step].style.opacity = reduced ? 1 : 1 - easing * .87;
+  const distance = position <= 1 ? position : 1 + (position - 1) / 2;
+  rail.style.setProperty("--journey", Math.min(100, 100 * distance / scenes.length) + "%");
+  artwork.show(reduced ? step : step + Math.sign(phase) * easing / 2, reduced, explore.open || directory.open);
+}
+
+function jump(step, animate = true) {
+  const goal = Math.max(0, Math.min(last, step));
+  window.scrollTo({top: unit * goal, behavior: animate && !reduced && Math.abs(goal-current) <= 2 ? "smooth" : "instant"});
+  paint();
+}
+
+function resize() {
+  unit = Math.round(innerHeight * .86);
+  page.style.setProperty("--step", unit + "px");
+  page.style.setProperty("--view", innerHeight + "px");
+  jump(current, false);
+}
+
+function showNotes(index, lens) {
+  const scene = scenes[index];
+  find("#notes-heading").textContent = scene.name;
+  for (const link of lenses) {
+    link.href = "#" + scene.id + "/" + link.dataset.lens;
+    markActive(link, link.dataset.lens === lens);
+  }
+  renderNotes(find("#reading"), index, lens);
+  if (!explore.open) explore.showModal();
+  explore.scrollTop = 0;
+  paint();
+}
+
+function route(animate = false) {
+  const [id, suffix] = location.hash.slice(1).split("/");
+  if (id === "timeline") {
+    if (explore.open) explore.close();
+    if (!directory.open) directory.showModal();
+    paint();
     return;
   }
-  const lens = views.some(item => item.id === view) ? view : "experiment";
-  if (chapterIndex !== index || selectedView !== lens) render(index, lens);
-  markNav(false);
-  const target = byId("chapter-title");
-  if (focus) target.focus({ preventScroll: true });
-  // Scroll after first layout on direct chapter links, including when a web font is still loading.
-  if (initial) {
-    const originalHash = location.hash;
-    document.fonts.ready.then(() => { if (location.hash === originalHash) byId("chapter").scrollIntoView(); });
+  if (directory.open) directory.close();
+  const index = Math.max(stops.findIndex(item => item.id === id), 0);
+  const notes = index > 0 && lenses.some(a => a.dataset.lens === suffix);
+  const step = index ? 2 * index - (suffix === "2" ? 0 : 1) : 0;
+  changingRoute = true;
+  if (notes) {
+    jump(chapter(current) === index ? current : step, false);
+    showNotes(index - 1, suffix);
   } else {
-    byId("chapter").scrollIntoView();
+    if (explore.open) explore.close();
+    if (animate) focusStep = step;
+    jump(step, animate);
   }
+  changingRoute = false;
 }
 
-function buildComparison() {
-  const toggle = byId("compare-toggle");
-  const from = byId("compare-from");
-  const to = byId("compare-to");
-  const option = i => new Option(stops[i].year + " · " + chapters[i].landmark, String(i));
-  stops.slice(0, -1).forEach((_, i) => from.add(option(i)));
-  from.value = "2";
+function setMotion(on) {
+  reduced = on;
+  page.classList.toggle("reduced", on);
+  const motion = find(".motion");
+  motion.setAttribute("aria-pressed", String(on));
+  motion.textContent = on ? "Motion reduced" : "Reduce motion";
+  paint();
+}
 
-  function describeMilestones() {
-    const first = Number(from.value);
-    const last = Number(to.value);
-    const gap = Number(stops[last].year) - Number(stops[first].year);
-    byId("elapsed").textContent = gap + (gap === 1 ? " year apart" : " years apart");
-    for (const [i, side] of [[first, "from"], [last, "to"]]) {
-      const landmark = chapters[i].milestones.find(m => m.year === stops[i].year);
-      byId(side + "-note").textContent = landmark.body;
-      byId(side + "-source").href = landmark.url;
-      byId(side + "-source").setAttribute("aria-label", "Read source for " + landmark.title);
+setup();
+history.scrollRestoration = "manual";
+setStep(0);
+resize();
+setMotion(reduced);
+route();
+window.addEventListener("scroll", paint, {passive:true});
+window.addEventListener("resize", resize);
+window.addEventListener("hashchange", () => route());
+find("#previous").onclick = () => jump(current - 1);
+find("#next").onclick = () => jump(current === last ? 0 : current + 1);
+find(".motion").onclick = () => setMotion(!reduced);
+systemMotion.addEventListener("change", event => setMotion(event.matches));
+find(".index-control").onclick = () => {
+  history.pushState({overlay:true}, "", "#timeline");
+  route();
+};
+find(".sound").onclick = event => {
+  const playing = score.toggle();
+  event.currentTarget.setAttribute("aria-pressed", String(playing));
+  find(".sound-text").textContent = playing ? "Sound on" : "Sound off";
+};
+
+for (const dialog of [directory, explore]) {
+  function dismiss() {
+    if (history.state?.overlay) history.back();
+    else {
+      history.replaceState(null, "", address(current));
+      dialog.close();
     }
   }
-  function populateLater() {
-    const first = Number(from.value);
-    const preferred = to.value === "" ? stops.length - 1 : Number(to.value);
-    to.replaceChildren(...stops.slice(first + 1).map((_, n) => option(first + 1 + n)));
-    to.value = String(Math.max(preferred, first + 1));
-    describeMilestones();
-  }
-  from.addEventListener("change", populateLater);
-  to.addEventListener("change", describeMilestones);
-  toggle.addEventListener("click", () => {
-    const open = byId("comparison").hidden;
-    byId("comparison").hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.lastElementChild.textContent = open ? "−" : "+";
+  dialog.querySelector(".close").onclick = dismiss;
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    dismiss();
   });
-  populateLater();
+  dialog.addEventListener("click", event => {
+    const box = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom)) dismiss();
+  });
+  dialog.addEventListener("close", paint);
 }
 
-buildNavigation();
-buildComparison();
-route({ initial: true });
 document.addEventListener("click", event => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  const a = event.target.closest("a");
-  const href = a?.getAttribute("href");
-  if (!href?.startsWith("#")) return;
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const anchor = event.target.closest("a[href^='#']");
+  if (!anchor) return;
   event.preventDefault();
-  if (href !== location.hash) history.pushState(null, "", href);
-  route({ focus: true });
+  if (directory.open) history.replaceState(null, "", anchor.hash);
+  else if (explore.open) history.replaceState(history.state, "", anchor.hash);
+  else if (location.hash !== anchor.hash) {
+    history.pushState(anchor.classList.contains("read-more") ? {overlay:true} : null, "", anchor.hash);
+  }
+  route(true);
 });
-window.addEventListener("hashchange", () => route());
-mountLandscape(byId("landscape"));
+document.addEventListener("keydown", event => {
+  if (explore.open || directory.open || event.ctrlKey || event.altKey || event.metaKey) return;
+  const navigation = {ArrowRight:current+1, ArrowDown:current+1, PageDown:current+1,
+    ArrowLeft:current-1, ArrowUp:current-1, PageUp:current-1, Home:0, End:last};
+  if (Object.hasOwn(navigation, event.key)) {
+    event.preventDefault();
+    jump(navigation[event.key]);
+  }
+});

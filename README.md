@@ -1,6 +1,6 @@
 # Agent Unrolled
 
-**From prediction to agency** is an interactive history of how AI systems gained new capabilities. Follow five turning points, compare the years between them, and experiment with the mechanism behind each one. The dates mark selected publications and product milestones. Several of these research traditions developed alongside one another.
+**From prediction to agency** is an interactive history of how AI systems gained new capabilities. Scroll through five turning points as a field of particles takes the shape of the system at work. The dates mark selected publications and product milestones. Several of these research traditions developed alongside one another.
 
 ## Read the web story
 
@@ -20,7 +20,11 @@ Open [localhost:3000](http://localhost:3000). The experiments and fonts run loca
 | Tool-using agents · 2022 | Step through a simulated calendar turn. Change the tool budget and see when the system has to stop. |
 | Agent teams · 2026 | Compare a central coordinator with peer exchange. Inspect what happens when one participant has missing or conflicting information. |
 
-Each chapter has an **Experiment**, a **Breakthroughs** timeline with original sources, and an **Under the hood** view with Python and runnable artifacts. Chapter and view URLs can be shared, such as [the agent loop’s technical view](http://localhost:3000/#tool-using-agents/code). To edit the narrative or add commentary, change the chapter entries in [site/chapters.js](site/chapters.js). The visual experiments live in [site/exhibits.js](site/exhibits.js).
+Scroll, swipe, or press the arrow keys to move through the story. Select a year to jump to a chapter. **Chapters** includes a reduced motion setting, and the optional sound uses Web Audio.
+
+Open **Explore the mechanics** to try a local experiment, inspect the Python and notebooks, or read the historical sources. Press Escape to return to the same point in the story. You can link to individual views such as [the agent loop in Python](http://localhost:3000/#tool-using-agents/code).
+
+Edit the story in [site/scenes.js](site/scenes.js) and the technical notes and sources in [site/chapters.js](site/chapters.js). The visual experiments live in [site/exhibits.js](site/exhibits.js).
 
 ## Run the Python artifacts
 
