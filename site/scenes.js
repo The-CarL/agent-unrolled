@@ -26,11 +26,11 @@ export const parts = [
         topic: "Classification · Decision trees and SVMs",
         title: "Draw a line or split the room?",
         lead: "This time we know the length. Will the invite be accepted? Drag the same offer across both maps. The tree makes straight cuts on one feature at a time. The SVM trades off both at once.",
-        takeaway: "The ranking reverses. A linear support vector machine gets seven of eight replies right. The tree gets six. See the yellow diamond at nine people and 85 minutes? That invite was accepted.",
+        takeaway: "On meeting invitations, the linear model pulls ahead. A linear support vector machine gets seven of eight replies right. The tree gets six. See the yellow diamond at nine people and 85 minutes? That invite was accepted.",
         paragraphs: [
           "A <strong>decision tree</strong> tries questions such as “Does the meeting last at most 82½ minutes?” It prefers a split that leaves groups with a clearer majority on either side. Ask again inside each group and you get a set of rules you can follow by hand.",
           "A linear <strong>support vector machine</strong> draws one boundary. Imagine widening a strip around that line. The SVM rewards a wide strip and penalizes examples that land inside it or on the wrong side. The points that influence that tradeoff are the <strong>support vectors</strong>.",
-          "Try nine people for 85 minutes. The shallow tree and the SVM disagree. One partitions the plane with a few horizontal or vertical cuts. The other trades off duration against headcount along a slanted line. Both learned from the same replies. The curved boundary at the top uses a different similarity rule called a radial basis function. This kernel lets nearby points have more influence than distant ones.",
+          "Try nine people for 85 minutes. The shallow tree and the SVM disagree. One partitions the plane with a few horizontal or vertical cuts. The other trades off duration against headcount along a slanted line. Both learned from the same replies. The curved boundary in the spiral experiment uses a different similarity rule called a radial basis function. This kernel lets nearby points have more influence than distant ones.",
           "Eight tests make every mistake worth 12.5 percentage points. A one-meeting lead is fragile. Predicting acceptance when someone will decline may be more costly than suggesting a different time."
         ],
         history: ["1986 · 1995", "Quinlan described how to learn decision trees from examples. Cortes and Vapnik later showed how a support-vector classifier can tolerate overlapping classes.", "https://doi.org/10.1007/BF00994018"],

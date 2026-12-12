@@ -1,6 +1,6 @@
 const offers = rows => rows.map(([name, x, y, accepted]) => ({ name, x, y, accepted }));
 
-const meetings = offers([
+export const meetings = offers([
   ["Jo", 2, 30, true], ["Planning", 3, 45, true], ["Research", 4, 60, true],
   ["Onboarding", 5, 45, true], ["Sync", 6, 60, true], ["Review", 8, 75, true],
   ["Budget", 8, 90, false], ["Strategy", 10, 90, true], ["Workshop", 12, 120, false],

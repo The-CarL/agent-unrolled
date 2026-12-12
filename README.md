@@ -1,29 +1,33 @@
 # Agent Unrolled
 
-**How machines learn** is a visual history of AI. Start with two intertwined spirals. Three models learn from the same 120 points. Switch between their decision boundaries and find the mistakes on 100 unseen points. Then follow a calendar example from predicting a meeting’s length to booking it with help from another agent.
+Explore two centuries of AI on one continuous timeline. Scroll from the fitted line in 1805 through neural networks, attention and language models to sixteen coding agents sharing a repository in 2026. Each of the 21 milestones has an animated diagram and a link to its historical source.
 
-## Read the web story
+## Run the timeline
 
-Serve the site from the repository root.
+From the repository root, start a local static server.
 
 ```sh
 python -m http.server 3000 --directory site
 ```
 
-Open [localhost:3000](http://localhost:3000). The site runs locally with plain HTML, CSS, JavaScript and bundled fonts. No package install, build step or API key is required. Use **Chapters** to jump to a diagram or reduce motion. Each example has **How it works** and **Python & sources** sections. You can link to them directly, for example [how attention works](http://localhost:3000/#transformers/explanation) or [the agent loop in Python](http://localhost:3000/#tool-using-agents/code).
+Open [localhost:3000](http://localhost:3000). The site uses plain HTML, CSS, JavaScript and local fonts. It needs no install, build step or API key.
 
-| Chapter | What to look for |
+- Scroll, swipe, drag the time axis or click a miniature to travel through the drawings. The left and right arrows step through the milestones. Home and End jump to the first and last.
+- Use Play to advance automatically. The Index lists all milestones and includes a reduced motion setting.
+- Open **Experiment & code** to try a related interactive example, inspect its mechanics or copy Python. Press Escape to return to the same point in time.
+
+The dates mark individual publications or releases. Each milestone gets equal space on the axis. Ideas overlap and several developed in parallel. The diagrams illustrate their structure. Each cited comparison uses the original study’s task and metric. The experiments use small teaching examples and can simplify or adapt the historical architecture.
+
+| Explore | What to watch |
 | --- | --- |
-| [Prediction](http://localhost:3000/#part-prediction) | Compare average misses in minutes, see which invitations a decision tree and a linear SVM get wrong, and watch k-means move its centers. |
-| [Language](http://localhost:3000/#part-language) | Swap two verbs, compare word counts with word pairs, then train a small neural network to separate opposite corners. |
-| [Memory](http://localhost:3000/#part-memory) | Compare two paths for a signal through a sentence. Mask future words and see attention redistribute. |
-| [Generation](http://localhost:3000/#part-generation) | Test count models on unseen text, train an attention head to predict a city, and trace which details reach a chatbot. |
-| [Action](http://localhost:3000/#part-action) | Filter openings, inspect the function call, then vary how many tools the agent may call before it has to stop. |
-| [Delegation](http://localhost:3000/#part-delegation) | Compare calls for the same booking with and without a room specialist. Measure how many messages and rounds it takes peers to agree. |
+| [Least squares](http://localhost:3000/#least-squares) | A fitted line minimizes squared prediction errors. |
+| [Decision trees](http://localhost:3000/#id3) and [support vector machines](http://localhost:3000/#svm) | Compare splits, margins and classification mistakes. |
+| [Recurrent networks](http://localhost:3000/#elman) and [LSTM](http://localhost:3000/#lstm) | Trace the path a signal takes across a sentence. |
+| [Attention](http://localhost:3000/#alignment) and [the Transformer](http://localhost:3000/#transformer) | Watch translation alignments turn into connections between tokens. |
+| [The agent loop](http://localhost:3000/#react/code) | See which decision runs next after a tool call. |
+| [Agents as tools](http://localhost:3000/#specialists) and [parallel agents](http://localhost:3000/#shared-work) | Follow a delegated query and compare it with work shared through a repository. |
 
-Dates point to selected publications and releases. The ideas overlap in time. The charts with citations report the original studies’ results on their own tasks. The interactive figures use small synthetic examples, including fixed multipliers for memory retention, hand-picked query and key vectors, and deterministic replays of model decisions. The browser trains the classifiers, small feed-forward network, count models and single attention head locally.
-
-Edit the story in [site/scenes.js](site/scenes.js), the technical notes in [site/chapters.js](site/chapters.js) and the published comparisons in [site/benchmarks.js](site/benchmarks.js). The opening classifier comparison runs in [site/spirals.js](site/spirals.js). The other diagrams are registered in [site/story.js](site/story.js).
+Edit dates, captions, links and experiment associations in [site/milestones.js](site/milestones.js). The [renderer](site/plot.js) draws the same geometry in the main view and the timeline. Drawings live in [foundations.js](site/foundations.js), [deep-art.js](site/deep-art.js) and [agent-art.js](site/agent-art.js). Longer explanations and code live in [scenes.js](site/scenes.js) and [chapters.js](site/chapters.js).
 
 ## Run the Python artifacts
 
