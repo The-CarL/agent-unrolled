@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f2">
+  <meta name="description" content="An interactive history of AI, from statistical learning and neural networks to language models, tool-using agents, and agent teams. Explore the breakthroughs and run the experiments.">
+  <title>From prediction to agency · Agent Unrolled</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./story.css">
+  <link rel="stylesheet" href="./exhibits.css">
+</head>
+<body>
+  <a class="skip" href="#timeline">Skip to chapters</a>
+  <header class="masthead" id="overview">
+    <div class="shell masthead-inner">
+      <a href="#overview" class="brand" aria-label="Agent Unrolled, overview"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Agent Unrolled</a>
+      <nav aria-label="Main navigation" class="top-nav">
+        <a href="#overview" id="nav-overview" aria-current="location">Overview</a>
+        <a href="#timeline" id="nav-timeline">Timeline</a>
+        <a href="https://github.com/The-CarL/agent-unrolled" class="repo-link">GitHub <span class="arrow-ne" aria-hidden="true"></span></a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero shell" aria-labelledby="story-title">
+      <div class="hero-copy">
+        <p class="eyebrow hero-kicker"><span class="dash"></span> An interactive history of AI</p>
+        <h1 id="story-title">From prediction<br>to <em>agency.</em></h1>
+        <p class="standfirst">In 1959, a checkers program learned which positions to favor. In 2026, coding agents shared the work of building a compiler. What changed along the way?</p>
+        <a class="button-primary" href="#statistical-learning">Begin the story <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="landscape">
+        <div class="figure-head"><span class="eyebrow"><span class="figure-swatch"></span>Model landscape</span><span class="figure-index">FIG. 01</span></div>
+        <canvas id="landscape" tabindex="0" aria-label="Illustrative three-dimensional model landscape. Drag or use the left and right arrow keys to rotate. Press Home to reset.">An illustrative gridded surface rises into copper ridges.</canvas>
+        <figcaption><span>Illustrative surface</span><span><span aria-hidden="true">↔</span> Drag to rotate</span></figcaption>
+      </figure>
+    </section>
+    <section class="timeline-wrap" id="timeline" aria-labelledby="timeline-title">
+      <div class="shell timeline">
+        <div class="timeline-intro"><h2 id="timeline-title" tabindex="-1" class="eyebrow">Explore the timeline</h2><button class="compare-toggle" type="button" id="compare-toggle" aria-expanded="false" aria-controls="comparison">Compare turning points <span aria-hidden="true">+</span></button></div>
+        <nav class="eras" aria-label="Timeline chapters" id="eras"></nav>
+        <section hidden id="comparison" class="comparison" aria-labelledby="compare-title">
+          <div class="compare-heading"><h3 id="compare-title">How much changed?</h3><output id="elapsed" aria-live="polite"></output></div>
+          <div class="compare-grid">
+            <div><label for="compare-from">Earlier milestone</label><select id="compare-from"></select><p id="from-note"></p><a class="text-link" id="from-source">Read original source</a></div>
+            <div><label for="compare-to">Later milestone</label><select id="compare-to"></select><p id="to-note"></p><a class="text-link" id="to-source">Read original source</a></div>
+          </div>
+          <p class="compare-foot">Gaps compare publication years. The underlying research traditions overlap.</p>
+        </section>
+      </div>
+    </section>
+    <article class="shell chapter" id="chapter" aria-labelledby="chapter-title">
+      <header class="chapter-heading">
+        <div class="chapter-tagline"><span class="chapter-id eyebrow" id="chapter-count"></span><span class="chapter-rule"></span><span class="chapter-period" id="chapter-period"></span></div>
+        <h2 id="chapter-title" tabindex="-1"></h2>
+        <p id="chapter-summary" class="chapter-summary"></p>
+      </header>
+      <div class="lens-row" role="tablist" aria-label="Chapter views" id="views"></div>
+      <div class="chapter-panel" id="chapter-panel" role="tabpanel" tabindex="0"></div>
+      <aside class="closing" id="closing" hidden><p class="eyebrow">Looking back</p><p id="closing-text"></p></aside>
+      <nav id="pager" class="pager" aria-label="Chapter navigation"></nav>
+    </article>
+    <noscript><p class="shell">Enable JavaScript to use the interactive chapters, or <a href="https://github.com/The-CarL/agent-unrolled">read the code and notebooks on GitHub</a>.</p></noscript>
+  </main>
+  <footer><div class="shell foot"><a class="brand footer-brand" href="#overview"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Agent Unrolled</a><a href="#overview">Back to top <span aria-hidden="true">↑</span></a></div></footer>
+  <script type="module" src="./story.js"></script>
+</body>
+</html>

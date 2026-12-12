@@ -1,6 +1,34 @@
-# agent-unrolled
+# Agent Unrolled
 
-Build an LLM agent in Python from a single model call. Follow each pass through the loop as the model uses conversation history to choose a tool, ask for clarification, or return an answer.
+**From prediction to agency** is an interactive history of how AI systems gained new capabilities. Follow five turning points, compare the years between them, and experiment with the mechanism behind each one. The dates mark selected publications and product milestones. Several of these research traditions developed alongside one another.
+
+## Read the web story
+
+From the repository root, start a static web server:
+
+```sh
+python -m http.server 3000 --directory site
+```
+
+Open [localhost:3000](http://localhost:3000). The experiments and fonts run locally, including on a phone-sized screen. The site uses plain HTML, CSS, and JavaScript and needs no package install, model key, or build step. External readings and source links open on the web.
+
+| Turning point | Try it in the browser |
+| --- | --- |
+| Statistical learning · 1959 | Fit a decision boundary to labeled examples, then classify a new proposal. |
+| Neural networks · 2012 | Train a small network and switch between the input space and the features its hidden layer learned. |
+| Language models · 2017 | Inspect how adding context changes a next-word distribution in a small count model. Follow the notebook to make an actual model call. |
+| Tool-using agents · 2022 | Step through a simulated calendar turn. Change the tool budget and see when the system has to stop. |
+| Agent teams · 2026 | Compare a central coordinator with peer exchange. Inspect what happens when one participant has missing or conflicting information. |
+
+Each chapter has an **Experiment**, a **Breakthroughs** timeline with original sources, and an **Under the hood** view with Python and runnable artifacts. Chapter and view URLs can be shared, such as [the agent loop’s technical view](http://localhost:3000/#tool-using-agents/code). To edit the narrative or add commentary, change the chapter entries in [site/chapters.js](site/chapters.js). The visual experiments live in [site/exhibits.js](site/exhibits.js).
+
+## Run the Python artifacts
+
+The [examples](examples) directory contains standalone standard-library scripts for the fitted threshold, a neural network, and peer coordination. For example:
+
+```sh
+python examples/hidden_layer.py
+```
 
 The first notebook asks for the capital of France. From the second notebook on, the same user wants to book 30 minutes with Jo. Each notebook adds one capability the previous version lacked. By the end, you can interrupt the process, reopen it, and inspect the meeting it actually recorded in a local SQLite calendar. The calendar contains sample availability for two people. All times are UTC.
 
