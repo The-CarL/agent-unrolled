@@ -1,253 +1,266 @@
-import { scenes } from "./scenes.js";
-import { renderNotes } from "./notes.js";
+import { nextPlace } from "./next-place.js";
+import { benchmarks, paperChart } from "./benchmarks.js";
+import { parts } from "./scenes.js";
+import { notes } from "./chapters.js";
+import { implementation } from "./notes.js";
 import { createScore } from "./sound.js";
-import { createParticles } from "./particles.js";
+import { plotSpirals } from "./spirals.js";
+import { regression, classifiers, clusters } from "./classical.js";
+import { language, memory, attention } from "./sequence.js";
+import { learn, agent, peers } from "./exhibits.js";
+import { generation, chat } from "./generation.js";
+import { delegation } from "./delegation.js";
 
 const find = selector => document.querySelector(selector);
 const rail = find("#rail");
 const directory = find("#directory");
-const explore = find("#explore");
-const lenses = [...document.querySelectorAll("[data-lens]")];
-const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const portrait = matchMedia("(max-width:720px) and (orientation:portrait)");
-const page = document.documentElement;
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const score = createScore();
-const artwork = createParticles(find("#universe"), find("#annotations"));
-const colors = ["#beafff", "#ffb286", "#c1a5ff", "#80e9dd", "#f7b987", "#ffadbc"];
-const panels = [find("#intro")];
-const stops = [{ name: "Introduction", id: "overview", year: "Intro" }, ...scenes];
-const last = 2 * scenes.length;
-let current = 0;
-let unit = 0;
-let reduced = systemMotion.matches;
-let changingRoute = false;
-let focusStep;
 
-function make(tag, className, text) {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text) node.textContent = text;
-  return node;
+function node(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
 }
 
-function setup() {
-  stops.forEach((stop, index) => {
-    const dot = make("a", "stop", stop.year);
-    dot.setAttribute("aria-label", index ? stop.year + " · " + stop.name : stop.name);
-    dot.href = "#" + stop.id;
-    dot.title = stop.name;
-    dot.style.left = 100 * index / scenes.length + "%";
-    rail.append(dot);
-    const item = make("a", "destination");
-    item.href = dot.hash;
-    item.append(make("small", "", stop.year), make("span", "", stop.name), make("span", "arrow"));
-    find(".contents").append(item);
+function link(target, label) {
+  const anchor = node("a", "", label);
+  anchor.href = "#" + target;
+  return anchor;
+}
+
+function toolExchange(container) {
+  const days = [
+    {day:"2027-06-07", times:["09:00","12:00"]},
+    {day:"2027-06-08", times:["13:30","15:00"]},
+  ];
+  const selector = node("div", "dates");
+  const graph = node("div", "availability");
+  const trace = node("details", "exchange");
+  const calls = node("div");
+  trace.append(node("summary", "", "Inspect call and response"), calls);
+  const slider = node("input");
+  slider.type = "range";
+  slider.min = 8;
+  slider.max = 17;
+  slider.step = .5;
+  slider.value = 13;
+  const label = node("label", "filter");
+  const cutoff = node("span");
+  label.append(cutoff, slider);
+  const conclusion = node("output", "result");
+  container.append(selector,graph,label,conclusion,trace);
+  const buttons = days.map((d, i) => {
+    const button = node("button", "", "June " + (7 + i));
+    button.onclick = () => display(i);
+    selector.append(button);
+    return button;
   });
-  scenes.forEach(scene => {
-    for (const [part, text] of scene.beats.entries()) {
-      const panel = make("section", "beat");
-      panel.inert = true;
-      const headline = make("h2", "", text.title);
-      headline.id = scene.id + "-title-" + part;
-      panel.setAttribute("aria-labelledby", headline.id);
-      const era = make("div", "eyeline", scene.year);
-      era.append(make("span", "bar"), document.createTextNode(scene.name));
-      const exploreLink = make("a", "read-more");
-      exploreLink.href = "#" + scene.id + "/experiment";
-      exploreLink.setAttribute("aria-haspopup", "dialog");
-      const icon = make("span", "circle");
-      icon.append(make("span", "plus"));
-      exploreLink.append(icon, document.createTextNode("Explore the mechanics"));
-      panel.append(era, headline, make("p", "", text.body), exploreLink);
-      find("#story").append(panel);
-      panels.push(panel);
-    }
-  });
-  for (let i = 0; i <= last; i++) find(".scroll-region").append(make("div", "stop-area"));
-}
-
-function chapter(step) {
-  return Math.ceil(step / 2);
-}
-
-function address(step) {
-  return "#" + stops[chapter(step)].id + (step && step % 2 === 0 ? "/2" : "");
-}
-
-function markActive(node, isActive) {
-  if (isActive) node.setAttribute("aria-current", "step");
-  else node.removeAttribute("aria-current");
-}
-
-function setStep(step) {
-  const index = chapter(step);
-  const stop = stops[index];
-  panels[current].classList.remove("active");
-  panels[current].inert = true;
-  current = step;
-  panels[step].classList.add("active");
-  panels[step].inert = false;
-  page.style.setProperty("--accent", colors[index]);
-  for (const [i, dot] of [...rail.children].entries()) {
-    markActive(dot, i === index);
-    dot.classList.toggle("visited", i < index);
-    markActive(find(".contents").children[i], i === index);
+  const asTime = h => String(Math.floor(h)).padStart(2, "0") + (h % 1 ? ":30" : ":00");
+  let current = 0;
+  function display(i) {
+    current = i;
+    const {day,times} = days[i];
+    const id = "call_" + (7+i);
+    const start = asTime(Number(slider.value));
+    const valid = times.filter(t => t >= start);
+    cutoff.textContent = "Earliest start · " + start + " UTC";
+    buttons.forEach((b,j) => b.setAttribute("aria-pressed", String(i === j)));
+    const marks = times.map(t => {
+      const [h, m] = t.split(":").map(Number);
+      const pos = (h + m/60 - 8) / 9 * 100;
+      return `<span class="time-mark ${t >= start ? 'eligible' : ''}" style="left:${pos}%">${t} ${t >= start ? '✓' : '×'}</span>`;
+    });
+    graph.innerHTML = `<div class="trip"><span>Model</span><i>available_slots</i><span>Calendar</span></div>
+      <div class="return-path">← &nbsp; ${id} returned two openings</div>
+      <div class="hour-scale" style="--start:${(Number(slider.value)-8)/9*100}%">
+        ${marks.join("")}
+        ${[8,11,14,17].map(h=>`<small style="left:${(h-8)/9*100}%">${asTime(h)}</small>`).join("")}
+      </div>`;
+    conclusion.textContent = valid.length + " of 2 eligible · " + (valid.length ? "Earliest " + valid[0] + " UTC" : "Try another day");
+    calls.replaceChildren(
+      node("h4", "", "Model → application"),
+      node("pre", "", JSON.stringify({type:"function_call", name:"available_slots", call_id:id, arguments:JSON.stringify({day})}, null, 2)),
+      node("h4", "", "Application → model"),
+      node("pre", "", JSON.stringify({type:"function_call_output", call_id:id, output:JSON.stringify({day,times})}, null, 2))
+    );
   }
-  find("#previous").disabled = step === 0;
-  find("#next").classList.toggle("restart", step === last);
-  find("#next").setAttribute("aria-label", step === last ? "Return to beginning" : "Next scene");
-  document.title = (index ? stop.year + " · " + stop.name : "From prediction to agency") + " · Agent Unrolled";
-  score.setScene(index);
-  find("#narration").textContent = index
-    ? stop.year + ". " + stop.name + ". " + panels[step].querySelector("h2").textContent + ". " + panels[step].querySelector("p").textContent
-    : "From prediction to agency. " + find("#intro p").textContent;
+  slider.oninput = () => display(current);
+  display(0);
 }
 
-function paint() {
-  const position = Math.max(0, Math.min(last, scrollY / unit));
-  const step = Math.round(position);
-  if (current !== step) {
-    setStep(step);
-    if (!explore.open && !changingRoute) history.replaceState(null, "", address(step));
+const figures = {
+  "statistical-learning": regression, classification: classifiers, clustering: clusters,
+  "natural-language": language, "neural-networks": learn,
+  "recurrent-networks": memory, transformers: attention,
+  "language-models": generation, "next-place": nextPlace, chat, tools: toolExchange,
+  "tool-using-agents": agent, "agent-teams": delegation, coordination: peers,
+};
+
+function lesson(section) {
+  const {id, title, topic, lead, paragraphs, history} = section;
+  const element = node("section", "lesson");
+  element.id = id;
+  const heading = node("h3", "", title);
+  heading.id = id + "-heading";
+  element.setAttribute("aria-labelledby", heading.id);
+  const intro = node("div", "lesson-intro");
+  intro.append(node("p", "eyeline", topic), heading, node("p", "lead", lead));
+  const below = node("div", "result-text");
+  if (section.takeaway) below.append(node("p","takeaway",section.takeaway));
+  if (benchmarks[id]) below.append(paperChart(benchmarks[id]));
+  const body = node("div", "explanation");
+  for (const paragraph of paragraphs) {
+    const p = node("p");
+    p.innerHTML = paragraph;
+    body.append(p);
   }
-  if (step === focusStep) {
-    const title = panels[step].querySelector("h1, h2");
-    title.tabIndex = -1;
-    title.focus({preventScroll:true});
-    focusStep = undefined;
+  const figure = node("figure", "interactive");
+  figure.id = id + "/experiment";
+  figure.setAttribute("aria-label", topic);
+  const origin = node("div", "origin");
+  origin.id = id + "/history";
+  const source = node("a", "", history[0]);
+  source.href = history[2];
+  source.target = "_blank";
+  source.rel = "noopener";
+  source.setAttribute("aria-label", "Source for " + topic + " · " + history[0]);
+  source.append(node("span", "external-arrow"));
+  origin.append(source, node("p", "", history[1]));
+  const code = node("details", "inspect");
+  code.id = id + "/code";
+  code.append(node("summary", "", "Python & sources"), implementation(notes[id], topic));
+  const why = node("details", "inspect mechanics");
+  why.id = id + "/explanation";
+  why.append(node("summary", "", "How it works"),body,origin);
+  const tabs = node("div", "appendix");
+  tabs.append(why,code);
+  const when = node("a", "date", history[0]);
+  when.href = "#" + origin.id;
+  when.setAttribute("aria-label", "History · " + topic + " · " + history[0]);
+  intro.prepend(when);
+  element.append(intro, figure, below, tabs);
+  return element;
+}
+
+const chapters = parts.map(part => {
+  const article = node("article", "chapter");
+  article.id = "part-" + part.name.toLowerCase();
+  article.style.setProperty("--accent", part.color);
+  const nav = link(article.id, "");
+  nav.append(node("small","",part.year),node("span","part-name",part.name));
+  nav.setAttribute("aria-label", part.year + " · " + part.name);
+  nav.style.setProperty("--accent", part.color);
+  rail.append(nav);
+  const heading = node("header", "part-heading");
+  heading.append(node("h2", "", part.title), node("p", "", part.intro));
+  article.append(heading);
+  const group = node("section", "contents-group");
+  group.append(link(article.id, part.name));
+  for (const section of part.sections) {
+    group.append(link(section.id, section.topic));
+    article.append(lesson(section));
   }
-  const phase = position - step;
-  const travel = Math.max(0, Math.min(1, (Math.abs(phase) - .14) / .36));
-  const easing = travel * travel * (3 - 2 * travel);
-  const offset = reduced ? 0 : -Math.sign(phase) * easing * 30;
-  panels[step].style.transform = "translateY(calc(" + (portrait.matches ? "0%" : "-50%") + " + " + offset + "px))";
-  panels[step].style.opacity = reduced ? 1 : 1 - easing * .87;
-  const distance = position <= 1 ? position : 1 + (position - 1) / 2;
-  rail.style.setProperty("--journey", Math.min(100, 100 * distance / scenes.length) + "%");
-  artwork.show(reduced ? step : step + Math.sign(phase) * easing / 2, reduced, explore.open || directory.open);
-}
+  find(".contents").append(group);
+  find("#story").append(article);
+  return article;
+});
 
-function jump(step, animate = true) {
-  const goal = Math.max(0, Math.min(last, step));
-  window.scrollTo({top: unit * goal, behavior: animate && !reduced && Math.abs(goal-current) <= 2 ? "smooth" : "instant"});
-  paint();
-}
-
-function resize() {
-  unit = Math.round(innerHeight * .86);
-  page.style.setProperty("--step", unit + "px");
-  page.style.setProperty("--view", innerHeight + "px");
-  jump(current, false);
-}
-
-function showNotes(index, lens) {
-  const scene = scenes[index];
-  find("#notes-heading").textContent = scene.name;
-  for (const link of lenses) {
-    link.href = "#" + scene.id + "/" + link.dataset.lens;
-    markActive(link, link.dataset.lens === lens);
+// Animate each published comparison once when its numbers enter view.
+const reveal = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    reveal.unobserve(entry.target);
+    entry.target.classList.add("visible");
   }
-  renderNotes(find("#reading"), index, lens);
-  if (!explore.open) explore.showModal();
-  explore.scrollTop = 0;
-  paint();
+});
+document.querySelectorAll(".benchmark").forEach(chart => reveal.observe(chart));
+
+for (const [id, mount] of Object.entries(figures)) {
+  mount(document.getElementById(id + "/experiment"));
 }
 
-function route(animate = false) {
-  const [id, suffix] = location.hash.slice(1).split("/");
-  if (id === "timeline") {
-    if (explore.open) explore.close();
-    if (!directory.open) directory.showModal();
-    paint();
+// Prior links to the second scene of a chapter still reach its continuation.
+const oldLinks = {
+  "statistical-learning/2": "classification",
+  "neural-networks/2": "recurrent-networks",
+  "language-models/2": "chat",
+  "tool-using-agents/2": "tool-using-agents",
+  "agent-teams/2": "coordination"
+};
+function followHash() {
+  const hash = location.hash.slice(1);
+  if (hash === "timeline") {
+    directory.showModal();
     return;
   }
   if (directory.open) directory.close();
-  const index = Math.max(stops.findIndex(item => item.id === id), 0);
-  const notes = index > 0 && lenses.some(a => a.dataset.lens === suffix);
-  const step = index ? 2 * index - (suffix === "2" ? 0 : 1) : 0;
-  changingRoute = true;
-  if (notes) {
-    jump(chapter(current) === index ? current : step, false);
-    showNotes(index - 1, suffix);
-  } else {
-    if (explore.open) explore.close();
-    if (animate) focusStep = step;
-    jump(step, animate);
+  const target = document.getElementById(oldLinks[hash] ?? hash);
+  if (!target) return;
+  const details = target.closest("details");
+  if (details) details.open = true;
+  target.scrollIntoView({block:"start"});
+}
+window.addEventListener("hashchange", followHash);
+if (location.hash) document.fonts.ready.then(followHash);
+
+find(".index-control").onclick = () => directory.showModal();
+directory.querySelector(".close").onclick = () => directory.close();
+directory.addEventListener("click", event => {
+  if (event.target.closest("a")) directory.close();
+  if (event.target === directory) {
+    const box = directory.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) directory.close();
   }
-  changingRoute = false;
-}
+});
+directory.addEventListener("close", () => {
+  if (location.hash === "#timeline") history.replaceState(null, "", "#overview");
+});
 
-function setMotion(on) {
-  reduced = on;
-  page.classList.toggle("reduced", on);
-  const motion = find(".motion");
-  motion.setAttribute("aria-pressed", String(on));
-  motion.textContent = on ? "Motion reduced" : "Reduce motion";
-  paint();
+let active = -1;
+let queued = false;
+function track() {
+  queued = false;
+  const index = Math.max(0, chapters.findLastIndex(chapter => chapter.getBoundingClientRect().top <= innerHeight * .28));
+  if (index !== active) {
+    active = index;
+    score.setScene(index);
+    for (const [i, anchor] of [...rail.children].entries()) {
+      if (i === index) anchor.setAttribute("aria-current", "location");
+      else anchor.removeAttribute("aria-current");
+    }
+    const anchor = rail.children[index];
+    rail.scrollLeft = anchor.offsetLeft - (rail.clientWidth - anchor.offsetWidth) / 2;
+  }
+  const length = document.documentElement.scrollHeight - innerHeight;
+  find(".progress").style.transform = "scaleX(" + Math.min(scrollY / length, 1) + ")";
 }
+function refresh() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(track);
+}
+addEventListener("scroll", refresh, {passive:true});
+addEventListener("resize", refresh);
+track();
 
-setup();
-history.scrollRestoration = "manual";
-setStep(0);
-resize();
-setMotion(reduced);
-route();
-window.addEventListener("scroll", paint, {passive:true});
-window.addEventListener("resize", resize);
-window.addEventListener("hashchange", () => route());
-find("#previous").onclick = () => jump(current - 1);
-find("#next").onclick = () => jump(current === last ? 0 : current + 1);
-find(".motion").onclick = () => setMotion(!reduced);
-systemMotion.addEventListener("change", event => setMotion(event.matches));
-find(".index-control").onclick = () => {
-  history.pushState({overlay:true}, "", "#timeline");
-  route();
-};
 find(".sound").onclick = event => {
   const playing = score.toggle();
   event.currentTarget.setAttribute("aria-pressed", String(playing));
   find(".sound-text").textContent = playing ? "Sound on" : "Sound off";
 };
 
-for (const dialog of [directory, explore]) {
-  function dismiss() {
-    if (history.state?.overlay) history.back();
-    else {
-      history.replaceState(null, "", address(current));
-      dialog.close();
-    }
-  }
-  dialog.querySelector(".close").onclick = dismiss;
-  dialog.addEventListener("cancel", event => {
-    event.preventDefault();
-    dismiss();
-  });
-  dialog.addEventListener("click", event => {
-    const box = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom)) dismiss();
-  });
-  dialog.addEventListener("close", paint);
+plotSpirals(find(".hero"));
+let still = motion.matches;
+function setMotion(reduced) {
+  still = reduced;
+  document.documentElement.classList.toggle("reduced", still);
+  const button = find(".motion");
+  button.setAttribute("aria-pressed", String(still));
+  button.textContent = still ? "Motion reduced" : "Reduce motion";
 }
-
-document.addEventListener("click", event => {
-  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const anchor = event.target.closest("a[href^='#']");
-  if (!anchor) return;
-  event.preventDefault();
-  if (directory.open) history.replaceState(null, "", anchor.hash);
-  else if (explore.open) history.replaceState(history.state, "", anchor.hash);
-  else if (location.hash !== anchor.hash) {
-    history.pushState(anchor.classList.contains("read-more") ? {overlay:true} : null, "", anchor.hash);
-  }
-  route(true);
-});
-document.addEventListener("keydown", event => {
-  if (explore.open || directory.open || event.ctrlKey || event.altKey || event.metaKey) return;
-  const navigation = {ArrowRight:current+1, ArrowDown:current+1, PageDown:current+1,
-    ArrowLeft:current-1, ArrowUp:current-1, PageUp:current-1, Home:0, End:last};
-  if (Object.hasOwn(navigation, event.key)) {
-    event.preventDefault();
-    jump(navigation[event.key]);
-  }
-});
+find(".motion").onclick = () => setMotion(!still);
+motion.addEventListener("change", event => setMotion(event.matches));
+setMotion(still);

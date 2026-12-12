@@ -1,8 +1,5 @@
-import { chapters } from './chapters.js';
-import { mountExhibit } from './exhibits.js';
-
 const repository = 'https://github.com/The-CarL/agent-unrolled/blob/main/';
-const experimentCaches = new WeakMap();
+
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -20,50 +17,6 @@ function sourceLink(label, url) {
   arrow.setAttribute('aria-hidden', 'true');
   link.append(element('span', '', label), arrow);
   return link;
-}
-
-function experiment(container, chapter, index) {
-  let cache = experimentCaches.get(container);
-  if (!cache) {
-    cache = new Map();
-    experimentCaches.set(container, cache);
-  }
-  if (cache.has(index)) return cache.get(index);
-
-  const view = element('div', 'notes-surface notes-experiment');
-  const mount = element('div', 'notes-exhibit');
-  mountExhibit(mount, index);
-  const takeaways = element('div', 'notes-takeaways');
-  for (const [heading, body] of [
-    ['What became possible', chapter.change],
-    ['Where it breaks', chapter.limit],
-  ]) {
-    const section = element('section');
-    section.append(element('h4', 'notes-label', heading), element('p', '', body));
-    takeaways.append(section);
-  }
-  view.append(mount, takeaways);
-  cache.set(index, view);
-  return view;
-}
-
-function history(chapter) {
-  const view = element('div', 'notes-surface notes-history');
-  const intro = element('p', 'notes-intro', chapter.summary);
-  const list = element('ol', 'notes-milestones');
-  for (const milestone of chapter.milestones) {
-    const row = element('li');
-    const date = element('time', 'notes-year', milestone.year);
-    date.dateTime = milestone.year;
-    const entry = element('div', 'notes-entry');
-    const heading = element('h3');
-    heading.append(sourceLink(milestone.title, milestone.url));
-    entry.append(heading, element('p', '', milestone.body));
-    row.append(date, entry);
-    list.append(row);
-  }
-  view.append(intro, list);
-  return view;
 }
 
 const keywords = new Set('and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '));
@@ -105,7 +58,7 @@ function references(title, entries) {
   return section;
 }
 
-function implementation(chapter) {
+export function implementation(chapter, topic) {
   const view = element('div', 'notes-surface notes-implementation');
   const snippet = element('div', 'notes-snippet');
   const header = element('div', 'notes-code-head');
@@ -114,7 +67,7 @@ function implementation(chapter) {
   pre.append(code);
   pre.tabIndex = 0;
   pre.setAttribute('role', 'region');
-  pre.setAttribute('aria-label', 'Python excerpt');
+  pre.setAttribute('aria-label', topic + ' · Python excerpt');
   const copy = element('button', 'notes-copy', 'Copy code');
   copy.type = 'button';
   copy.setAttribute('aria-live', 'polite');
@@ -135,14 +88,7 @@ function implementation(chapter) {
   snippet.append(header, pre);
 
   const resources = element('div', 'notes-references');
-  resources.append(references('Code & notebooks', chapter.artifacts), references('Further reading', chapter.sources));
+  resources.append(references('Runnable examples', chapter.artifacts), references('Further reading', chapter.sources));
   view.append(element('p', 'notes-intro', chapter.technical), snippet, resources);
   return view;
-}
-
-export function renderNotes(container, index, view) {
-  const chapter = chapters[index];
-  if (view === 'history') container.replaceChildren(history(chapter));
-  else if (view === 'code') container.replaceChildren(implementation(chapter));
-  else container.replaceChildren(experiment(container, chapter, index));
 }

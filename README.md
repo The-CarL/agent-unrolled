@@ -1,38 +1,43 @@
 # Agent Unrolled
 
-**From prediction to agency** is an interactive history of how AI systems gained new capabilities. Scroll through five turning points as a field of particles takes the shape of the system at work. The dates mark selected publications and product milestones. Several of these research traditions developed alongside one another.
+**How machines learn** is a visual history of AI. Start with two intertwined spirals. Three models learn from the same 120 points. Switch between their decision boundaries and find the mistakes on 100 unseen points. Then follow a calendar example from predicting a meeting’s length to booking it with help from another agent.
 
 ## Read the web story
 
-From the repository root, start a static web server:
+Serve the site from the repository root.
 
 ```sh
 python -m http.server 3000 --directory site
 ```
 
-Open [localhost:3000](http://localhost:3000). The experiments and fonts run locally, including on a phone-sized screen. The site uses plain HTML, CSS, and JavaScript and needs no package install, model key, or build step. External readings and source links open on the web.
+Open [localhost:3000](http://localhost:3000). The site runs locally with plain HTML, CSS, JavaScript and bundled fonts. No package install, build step or API key is required. Use **Chapters** to jump to a diagram or reduce motion. Each example has **How it works** and **Python & sources** sections. You can link to them directly, for example [how attention works](http://localhost:3000/#transformers/explanation) or [the agent loop in Python](http://localhost:3000/#tool-using-agents/code).
 
-| Turning point | Try it in the browser |
+| Chapter | What to look for |
 | --- | --- |
-| Statistical learning · 1959 | Fit a decision boundary to labeled examples, then classify a new proposal. |
-| Neural networks · 2012 | Train a small network and switch between the input space and the features its hidden layer learned. |
-| Language models · 2017 | Inspect how adding context changes a next-word distribution in a small count model. Follow the notebook to make an actual model call. |
-| Tool-using agents · 2022 | Step through a simulated calendar turn. Change the tool budget and see when the system has to stop. |
-| Agent teams · 2026 | Compare a central coordinator with peer exchange. Inspect what happens when one participant has missing or conflicting information. |
+| [Prediction](http://localhost:3000/#part-prediction) | Compare average misses in minutes, see which invitations a decision tree and a linear SVM get wrong, and watch k-means move its centers. |
+| [Language](http://localhost:3000/#part-language) | Swap two verbs, compare word counts with word pairs, then train a small neural network to separate opposite corners. |
+| [Memory](http://localhost:3000/#part-memory) | Compare two paths for a signal through a sentence. Mask future words and see attention redistribute. |
+| [Generation](http://localhost:3000/#part-generation) | Test count models on unseen text, train an attention head to predict a city, and trace which details reach a chatbot. |
+| [Action](http://localhost:3000/#part-action) | Filter openings, inspect the function call, then vary how many tools the agent may call before it has to stop. |
+| [Delegation](http://localhost:3000/#part-delegation) | Compare calls for the same booking with and without a room specialist. Measure how many messages and rounds it takes peers to agree. |
 
-Scroll, swipe, or press the arrow keys to move through the story. Select a year to jump to a chapter. **Chapters** includes a reduced motion setting, and the optional sound uses Web Audio.
+Dates point to selected publications and releases. The ideas overlap in time. The charts with citations report the original studies’ results on their own tasks. The interactive figures use small synthetic examples, including fixed multipliers for memory retention, hand-picked query and key vectors, and deterministic replays of model decisions. The browser trains the classifiers, small feed-forward network, count models and single attention head locally.
 
-Open **Explore the mechanics** to try a local experiment, inspect the Python and notebooks, or read the historical sources. Press Escape to return to the same point in the story. You can link to individual views such as [the agent loop in Python](http://localhost:3000/#tool-using-agents/code).
-
-Edit the story in [site/scenes.js](site/scenes.js) and the technical notes and sources in [site/chapters.js](site/chapters.js). The visual experiments live in [site/exhibits.js](site/exhibits.js).
+Edit the story in [site/scenes.js](site/scenes.js), the technical notes in [site/chapters.js](site/chapters.js) and the published comparisons in [site/benchmarks.js](site/benchmarks.js). The opening classifier comparison runs in [site/spirals.js](site/spirals.js). The other diagrams are registered in [site/story.js](site/story.js).
 
 ## Run the Python artifacts
 
-The [examples](examples) directory contains standalone standard-library scripts for the fitted threshold, a neural network, and peer coordination. For example:
+The [examples](examples) directory contains standalone scripts using the Python 3.10+ standard library. Run them from the repository root.
 
 ```sh
-python examples/hidden_layer.py
+./examples/classical.py
+./examples/sequences.py
+./examples/next_place.py
+./examples/delegation.py
+./examples/delegation.py timeout
 ```
+
+The first script fits on 14 fictional invitations and scores the supervised models on eight separate cases. The second reproduces the word counts, retention and attention calculation. The third trains the four-word attention example. The last two commands compare a successful room check with a timeout. The specialist checks availability only. The scheduler writes to the sample people calendar.
 
 The first notebook asks for the capital of France. From the second notebook on, the same user wants to book 30 minutes with Jo. Each notebook adds one capability the previous version lacked. By the end, you can interrupt the process, reopen it, and inspect the meeting it actually recorded in a local SQLite calendar. The calendar contains sample availability for two people. All times are UTC.
 

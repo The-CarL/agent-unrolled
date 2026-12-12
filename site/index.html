@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080910">
-  <meta name="description" content="Scroll through an interactive history of AI. Watch a checkerboard become a neural network, a model act on feedback, and agents learn to coordinate.">
-  <title>From prediction to agency · Agent Unrolled</title>
+  <meta name="description" content="Compare decision boundaries, train a neural network, follow attention through a sentence and count the calls it takes an agent to book a meeting.">
+  <title>How machines learn · Agent Unrolled</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./story.css">
   <link rel="stylesheet" href="./notes.css">
+  <link rel="stylesheet" href="./classical.css">
+  <link rel="stylesheet" href="./sequence.css">
+  <link rel="stylesheet" href="./generation.css">
+  <link rel="stylesheet" href="./delegation.css">
 </head>
 <body>
-  <div class="stage" id="stage">
-    <div class="sky" aria-hidden="true"></div>
-    <canvas id="universe" aria-hidden="true"></canvas>
-    <div id="annotations" aria-hidden="true"></div>
-    <header class="top">
-      <a href="#overview" class="brand" aria-label="Agent Unrolled, back to the beginning">
-        <img src="./favicon.svg" alt="" width="37" height="37">Agent Unrolled
-      </a>
+  <a class="skip" href="#statistical-learning">Skip to the first example</a>
+  <header id="overview" class="cover">
+    <div class="top shell">
+      <a href="#overview" class="brand"><img src="./favicon.svg" alt="" width="37" height="37">Agent Unrolled</a>
       <nav aria-label="Story controls">
         <button class="sound" aria-label="Sound" aria-pressed="false">
           <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -29,40 +29,49 @@
         <a class="github" href="https://github.com/The-CarL/agent-unrolled" target="_blank" rel="noopener">GitHub <span class="external-arrow" aria-hidden="true"></span></a>
         <button class="index-control" aria-haspopup="dialog" aria-controls="directory">Chapters <span class="hamburger" aria-hidden="true"></span></button>
       </nav>
-    </header>
-    <main>
-      <section id="intro" class="beat active" aria-labelledby="title">
-        <div class="eyeline"><span class="bar"></span> An interactive history of AI</div>
-        <h1 id="title">From prediction<br>to <em>agency.</em></h1>
-        <p>In 1959, a program learned to play checkers. In 2026, sixteen AI agents built a compiler. What changed in between?</p>
-        <a class="begin" href="#statistical-learning"><span class="circle"><span class="arrow down"></span></span> Scroll to begin</a>
-      </section>
-      <div id="story"></div>
-      <div id="narration" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
-      <noscript>Enable JavaScript to travel through the timeline, or <a href="https://github.com/The-CarL/agent-unrolled">explore the notebooks on GitHub</a>.</noscript>
-    </main>
-    <nav class="deck" aria-label="Story timeline">
-      <div class="rail" id="rail"></div>
-      <div class="transport">
-        <button class="circle" id="previous" aria-label="Previous scene" disabled><span class="arrow left"></span></button>
-        <button class="circle" id="next" aria-label="Next scene"><span class="arrow"></span></button>
+    </div>
+    <div class="hero shell">
+      <div class="opening">
+        <div class="eyeline"><span class="bar"></span> A visual history of AI</div>
+        <h1>How machines<br><em>learn.</em></h1>
+        <p>Can a machine tell two tangled spirals apart? Three models trained on the same 120 points. Switch models to see which of these 100 new points they get wrong.</p>
       </div>
-    </nav>
+      <div class="comparison">
+        <div class="measure"><span>Classifier</span> <span>Test accuracy</span></div>
+        <div class="choices" role="group" aria-label="Compare three classifiers"></div>
+      </div>
+      <figure class="landscape">
+        <canvas role="group" tabindex="0" aria-label="Spiral classification" aria-describedby="probe-keys"></canvas>
+        <span id="probe-keys" class="offscreen">Use the arrow keys to move around the plot. Escape clears the marker.</span>
+        <output class="offscreen probe-value" aria-live="polite"></output>
+        <figcaption>
+          <div class="legend"><span>Dot = true class</span><span>Shading = prediction</span><span class="errors"></span></div>
+          <p class="caption" aria-live="polite"></p>
+        </figcaption>
+      </figure>
+      <a class="begin" href="#part-prediction"><span class="circle"><span class="arrow down"></span></span> From regression to agent swarms</a>
+    </div>
+  </header>
+  <div class="track">
+    <nav class="shell" id="rail" aria-label="Reading progress"></nav>
+    <div class="progress"></div>
   </div>
-  <div class="scroll-region" aria-hidden="true"></div>
+  <main id="story" class="shell">
+    <noscript>Enable JavaScript to read the interactive story, or <a href="https://github.com/The-CarL/agent-unrolled">explore the examples on GitHub</a>.</noscript>
+  </main>
+  <footer class="shell">
+    <p class="eyeline">The cost of a better answer</p>
+    <h2>What counts as a win?</h2>
+    <p>In 2017, the Transformer paper measured translation quality. By 2026, a <a class="source" href="https://www.anthropic.com/engineering/building-c-compiler" target="_blank" rel="noopener">team of coding agents</a> had built a compiler. How do you score an entire project?</p>
+    <p>Even a calendar assistant can pick the right time and still fail by writing twice, skipping the room check or claiming a booking it never made.</p>
+    <p>Delete the assistant’s final sentence. Can we reopen the calendar and find exactly one valid booking? That is a test we can run, even when two agents take different paths to get there.</p>
+    <a href="#overview">Back to the beginning ↑</a>
+    <a href="https://github.com/The-CarL/agent-unrolled">All examples on GitHub <span class="external-arrow"></span></a>
+  </footer>
   <dialog id="directory" aria-labelledby="contents-title">
     <div class="dialog-top"><h2 id="contents-title">Chapters</h2><button class="circle close" aria-label="Close chapters"></button></div>
     <nav class="contents" aria-label="Jump to chapter"></nav>
     <div class="tools"><button class="motion" aria-pressed="false">Reduce motion</button><a href="https://github.com/The-CarL/agent-unrolled" target="_blank" rel="noopener">View on GitHub <span class="external-arrow"></span></a></div>
-  </dialog>
-  <dialog id="explore" aria-labelledby="notes-heading">
-    <div class="dialog-top"><h2 id="notes-heading"></h2><button class="circle close" aria-label="Back to the story"></button></div>
-    <nav class="lenses" aria-label="Explore this chapter">
-      <a data-lens="experiment">Experiment</a>
-      <a data-lens="code">Python &amp; notebooks</a>
-      <a data-lens="history">Sources &amp; history</a>
-    </nav>
-    <div id="reading"></div>
   </dialog>
   <script type="module" src="./story.js"></script>
 </body>

@@ -1,238 +1,193 @@
-const chatApi = "https://openai.com/index/introducing-chatgpt-and-whisper-apis/";
-const modelState = "https://developers.openai.com/api/docs/guides/conversation-state";
-const toolApi = "https://openai.com/index/function-calling-and-other-api-updates/";
-const react = "https://arxiv.org/abs/2210.03629";
+const classical = { label: "Fit four models on fourteen invitations", path: "examples/classical.py" };
+const sequences = { label: "From word counts to attention", path: "examples/sequences.py" };
+const inference = { label: "One hosted inference", path: "notebooks/01-inference.ipynb" };
+const reference = { label: "An Introduction to Statistical Learning", url: "https://www.statlearning.com/" };
 
-export const chapters = [
-  {
-    summary: "Fitting rules to examples moved some of the work of specifying behavior into the data. One program could adapt to new observations, and how it did on unseen data became part of deciding whether it worked. The features people supplied still shaped what it could learn.",
-    change: "The developer chooses a model family and an objective. The training data helps determine which rule the program uses.",
-    limit: "A cutoff can capture a preference for later meetings. It has no feature for who is invited or whether the room is free.",
-    milestones: [
-      {
-        year: "1959",
-        title: "Checkers improves through play",
-        body: "Arthur Samuel describes programs that improve their play by reusing past positions or adjusting how they score a board.",
-        url: "https://doi.org/10.1147/rd.33.0210",
-      },
-      {
-        year: "1986",
-        title: "Examples grow into decision trees",
-        body: "Ross Quinlan describes ID3, which uses the information in labeled examples to choose splits in a tree.",
-        url: "https://doi.org/10.1007/BF00116251",
-      },
-      {
-        year: "1995",
-        title: "A margin defines a classifier",
-        body: "Corinna Cortes and Vladimir Vapnik describe support-vector networks, including a way to learn a separating boundary when training examples overlap.",
-        url: "https://doi.org/10.1007/BF00994018",
-      },
-    ],
-    technical: "We have labeled examples of someone accepting or rejecting meetings at different hours. Training picks the integer cutoff with the fewest classification errors. Inference applies that cutoff to new slots, including the three examples held out from fitting.",
-    code: `def predict(hour, cutoff):
-    return hour >= cutoff
+export const notes = {
+  "statistical-learning": {
+    technical: "Run these excerpts from the repository root with Python 3.10 or later. The slope is the change in predicted minutes per additional person. The intercept is where the fitted line crosses zero attendees, outside our observed range.",
+    code: `from statistics import linear_regression
+from examples.classical import MEETINGS
 
-def mistakes(cutoff):
-    return sum(predict(hour, cutoff) != accepted for hour, accepted in TRAINING)
-
-cutoff = min(range(24), key=mistakes)`,
-    artifacts: [
-      { label: "Fit a meeting preference in Python", path: "examples/learned_threshold.py" },
-    ],
-    sources: [
-      { label: "An Introduction to Statistical Learning", url: "https://www.statlearning.com/" },
-    ],
+names, people, minutes, replies = zip(*MEETINGS)
+slope, intercept = linear_regression(people, minutes)
+print(round(intercept + slope * 7, 2))  # 78.74`,
+    artifacts: [classical],
+    sources: [reference],
   },
-  {
-    summary: "Neural networks also learn from examples. Training hidden layers lets them learn intermediate features for the task. AlexNet showed what that could mean for image recognition at scale. Architectures and objectives suited to text would extend the same idea to language.",
-    change: "An intermediate layer can learn different transformations of the same inputs and pass them to the next layer.",
-    limit: "A network can fit every sample in a toy dataset. To learn whether it will generalize, test on data it did not train on.",
-    milestones: [
-      {
-        year: "1958",
-        title: "The perceptron adapts its weights",
-        body: "Frank Rosenblatt publishes a model of pattern recognition whose behavior depends on adjustable connections.",
-        url: "https://europepmc.org/article/MED/13602029",
-      },
-      {
-        year: "1986",
-        title: "Backpropagation adjusts hidden layers",
-        body: "David Rumelhart, Geoffrey Hinton, and Ronald Williams show how propagating error derivatives back through a network lets intermediate units learn representations.",
-        url: "https://doi.org/10.1038/323533a0",
-      },
-      {
-        year: "2012",
-        title: "Deep networks change ImageNet results",
-        body: "AlexNet uses GPUs to train a deep convolutional network and substantially reduces classification error in the 2012 competition.",
-        url: "https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html",
-      },
-    ],
-    technical: "Can we flag when exactly one of the host and Jo is free? That pattern needs more than one straight boundary. The Python example adjusts weights in both layers using the error on each label. The reported predictions show the fit on those four training examples.",
-    code: `def forward(inputs, hidden_weights, output_weights):
-    hidden = [activate(inputs, weights) for weights in hidden_weights]
-    return hidden, activate(hidden, output_weights)
+  classification: {
+    technical: "The tree minimizes weighted Gini impurity, a measure of how mixed the labels are. The SVM minimizes a penalty on the size of its weights plus a penalty for margin violations. The sign of the score determines the prediction. Its magnitude is not a probability.",
+    code: `from examples.classical import (
+    MEETINGS, fit_tree, classify, scale, fit_svm, dot
+)
+
+rows = [((n, m), ok) for _, n, m, ok in MEETINGS]
+points, labels = zip(*rows)
+tree = fit_tree(rows, depth=2)
+w, bias = fit_svm(list(map(scale, points)), labels, cost=2)
+print(classify(tree, (9, 85)))           # False
+print(dot(w, scale((9, 85))) + bias)    # about +0.385`,
+    artifacts: [classical, {label:"A single learned cutoff",path:"examples/learned_threshold.py"}],
+    sources: [{label:"Induction of Decision Trees",url:"https://doi.org/10.1007/BF00116251"},reference],
+  },
+  clustering: {
+    technical: "Cluster numbers are arbitrary. Compare which meetings share a group. The scaled distance uses headcount divided by four and minutes divided by thirty. Both runs use the same deterministic rule to initialize centers.",
+    code: `from examples.classical import MEETINGS, scale, k_means
+
+points = [(n, m) for _, n, m, _ in MEETINGS]
+for data in (points, list(map(scale, points))):
+    groups = k_means(data, k=3)
+    print([groups.count(i) for i in range(3)])
+# [3, 2, 9]
+# [5, 4, 5]`,
+    artifacts: [classical],
+    sources: [{label:"Lloyd’s least-squares quantization",url:"https://doi.org/10.1109/TIT.1982.1056489"},reference],
+  },
+  "natural-language": {
+    technical: "To build an n-gram model, count each continuation and divide by the total count for its prefix. If “book” occurred ten times and “dinner” followed four times, the unsmoothed estimate is 4/10. Smoothing reserves probability for unseen continuations.",
+    code: `from collections import Counter
+
+a = "cancel lunch book dinner".split()
+b = "book lunch cancel dinner".split()
+def pairs(words):
+    return list(zip(words, words[1:]))
+print(Counter(a) == Counter(b))  # True
+print(pairs(a) == pairs(b))      # False`,
+    artifacts: [sequences],
+    sources: [{label:"Speech and Language Processing",url:"https://web.stanford.edu/~jurafsky/slp3/"}],
+  },
+  "neural-networks": {
+    technical: "For the XOR pattern, a positive example has exactly one free participant. The figure fits two tanh units to sixteen noisy examples. This shorter Python variant uses three sigmoid units and the four exact corners. Both learn the intermediate features from the labels.",
+    code: `from examples.hidden_layer import train, forward
 
 weights = train()
-_, prediction = forward((0, 1), *weights)`,
-    artifacts: [
-      { label: "Train a one-hidden-layer network", path: "examples/hidden_layer.py" },
-    ],
-    sources: [
-      { label: "Backpropagation paper", url: "https://doi.org/10.1038/323533a0" },
-    ],
+for x in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+    hidden, score = forward(x, *weights)
+    print(x, round(score, 3))`,
+    artifacts: [{label:"Train the hidden layer",path:"examples/hidden_layer.py"}],
+    sources: [{label:"Learning representations by back-propagating errors",url:"https://doi.org/10.1038/323533a0"},{label:"A Neural Probabilistic Language Model",url:"https://www.jmlr.org/papers/v3/bengio03a.html"}],
   },
-  {
-    summary: "Large pretrained language models made text generation reusable across many tasks. Chat interfaces and role-tagged messages let applications carry meaning across turns by supplying earlier context. A goal stated in one turn can now guide a reply several turns later.",
-    change: "Role-tagged context lets one model call continue what a previous call started.",
-    limit: "Conversation history lets a model refer back to the request. The app still needs a way to read availability or record a booking.",
-    milestones: [
-      {
-        year: "2017",
-        title: "Transformers rely on attention",
-        body: "Attention Is All You Need introduces an attention-based architecture and tests it on machine translation.",
-        url: "https://arxiv.org/abs/1706.03762",
-      },
-      {
-        year: "2020",
-        title: "GPT-3 learns from examples in the prompt",
-        body: "The paper shows one pretrained language model adapting to many tasks from examples in its input, without updating weights during the task.",
-        url: "https://arxiv.org/abs/2005.14165",
-      },
-      {
-        year: "2022",
-        title: "Follow-up questions become a product interface",
-        body: "The ChatGPT preview puts dialogue and follow-up questions at the center of the interaction.",
-        url: "https://openai.com/index/chatgpt/",
-      },
-      {
-        year: "2023",
-        title: "Chat messages reach the API",
-        body: "OpenAI's Chat Completions launch gives developers an interface that takes a sequence of messages with roles.",
-        url: chatApi,
-      },
-    ],
-    technical: "A pretrained model can generate a reply token by token. Notebook 01 makes one hosted inference request. Both versions in notebook 02 have a read-and-reply loop. The second sends earlier messages, so ‘June 7 or 8’ refers to the meeting the user already requested. Model weights stay fixed across the two calls.",
-    code: `messages = []
+  "recurrent-networks": {
+    technical: "A common RNN update is hₜ = tanh(Wxₜ + Uhₜ₋₁ + b). An LSTM cell updates as cₜ = fₜ × cₜ₋₁ + iₜ × gₜ, then exposes hₜ = oₜ × tanh(cₜ). Here f, i and o are forget, input and output gates, and g is candidate content. The experiment isolates retention by setting new writes to zero.",
+    code: `def retention(gap):
+    hidden = cell = 1.0
+    for _ in range(gap):
+        hidden = 0.60 * hidden
+        cell = 0.98 * cell
+    return hidden, cell
 
+print(retention(6))  # about 0.047 and 0.886`,
+    artifacts: [sequences],
+    sources: [{label:"Finding Structure in Time",url:"https://doi.org/10.1207/s15516709cog1402_1"},{label:"Learning to Forget",url:"https://doi.org/10.1162/089976600300015015"}],
+  },
+  transformers: {
+    technical: "One row of attention computes softmax(qKᵀ / √d) V. A causal mask sets scores for future keys to negative infinity before normalization. Each row sums to one. Real values are usually vectors. One scalar per token lets us inspect the weighted result directly.",
+    code: `from examples.sequences import TOKENS, attention
+
+i = TOKENS.index("dinner")
+for mask in (False, True):
+    weights, output = attention(i, causal=mask)
+    print(round(weights[3], 3), round(output, 4))
+# 0.704 2.6624
+# 0.0   1.8044`,
+    artifacts: [sequences],
+    sources: [{label:"Neural Machine Translation by Jointly Learning to Align and Translate",url:"https://arxiv.org/abs/1409.0473"},{label:"The Illustrated Transformer",url:"https://jalammar.github.io/illustrated-transformer/"}],
+  },
+  "language-models": {
+    technical: "The demo learns counts from twelve sentences. We give both models the first word, then score every later token including the end marker. Loss in bits is −log₂ of the probability given to the real next token. Lower is better. A neural decoder would learn scores and apply softmax instead. Notebook 01 makes a model call.",
+    code: `from math import log2
+
+# “with” occurs 4 times among 59 target tokens.
+# All 4 follow “minutes”, which occurs 6 times.
+vocab = 23
+for total in [59, 6]:
+    p = (4 + 1) / (total + vocab)
+    print(f"{p:.1%}", round(-log2(p), 2))
+# 6.1% 4.04
+# 17.2% 2.54`,
+    artifacts: [{label:"Fit and score the two count models in JavaScript",path:"site/generation.js"}, inference],
+    sources: [{label:"A Neural Probabilistic Language Model",url:"https://www.jmlr.org/papers/v3/bengio03a.html"},{label:"Language Models are Few-Shot Learners",url:"https://arxiv.org/abs/2005.14165"}],
+  },
+  "next-place": {
+    technical: "Every word starts with a scalar key and value of zero. The final query is fixed at 1. We minimize binary cross-entropy over the six prompts. With attention a, output z and target y, the gradient of a token’s value is (p − y) × a. The gradient of its key is (p − y) × a × (value − z). This small problem needs no positional signal.",
+    code: `from examples.next_place import train, predict
+
+for name in ["Jo", "Sam"]:
+    prompt = ["Meet", name, "Thursday", "in"]
+    a, z, paris = predict(prompt, *train(epochs=60))
+    print(name, round(a[1], 3), round(paris, 3))
+# Jo 0.849 0.964
+# Sam 0.849 0.036`,
+    artifacts: [{label:"Train a single attention head",path:"examples/next_place.py"}],
+    sources: [{label:"Attention Is All You Need · §3.2", url:"https://arxiv.org/abs/1706.03762"}],
+  },
+  chat: {
+    technical: "This excerpt from the chatbot pattern assumes the client, model and reader are set up as in notebook 02. Both the user’s request and the assistant’s question become part of the next input. The API also offers linked responses and conversation objects.",
+    code: `messages = []
 while (text := read_user().strip()) != "/exit":
     messages.append({"role": "user", "content": text})
-    response = client.responses.create(model=MODEL, input=messages, store=False)
-    print("Assistant:", response.output_text)
-    messages.append({"role": "assistant", "content": response.output_text})`,
-    artifacts: [
-      { label: "One inference", path: "notebooks/01-inference.ipynb" },
-      { label: "Chat with and without history", path: "notebooks/02-chat-history.ipynb" },
-    ],
-    sources: [
-      { label: "OpenAI conversation state", url: modelState },
-      { label: "Responses API reference", url: "https://developers.openai.com/api/reference/resources/responses/methods/create" },
-    ],
+    reply = client.responses.create(
+        model=MODEL, input=messages, store=False
+    )
+    print(reply.output_text)
+    messages.append({
+        "role": "assistant", "content": reply.output_text
+    })`,
+    artifacts: [inference,{label:"Compare chat with and without history",path:"notebooks/02-chat-history.ipynb"}],
+    sources: [{label:"Chat Completions launch",url:"https://openai.com/index/introducing-chatgpt-and-whisper-apis/"},{label:"Introducing ChatGPT",url:"https://openai.com/index/chatgpt/"},{label:"Conversation state",url:"https://developers.openai.com/api/docs/guides/conversation-state"}],
   },
-  {
-    summary: "Tool calling gave language-model applications a way to act on a goal. ReAct had already shown why feeding the result of an action back into the model mattered. A single user request could lead to several decisions informed by fresh observations, with a reply at the end.",
-    change: "Within a turn, the model can use a tool's result to choose another action. The application owns tool access, execution, and the stopping budget.",
-    limit: "Calls can fail or return misleading data. Store the observation and the action it belongs to so an interrupted turn can resume with its remaining budget.",
-    milestones: [
-      {
-        year: "1995",
-        title: "Agent research predates language models",
-        body: "Michael Wooldridge and Nicholas Jennings survey software agents and discuss autonomy, reactivity, and goal-directed behavior.",
-        url: "https://www.cs.ox.ac.uk/people/michael.wooldridge/pubs/ker95/ker95-html.html",
-      },
-      {
-        year: "2022",
-        title: "ReAct alternates reasoning and action",
-        body: "The ReAct preprint demonstrates language-model actions that bring back observations and inform subsequent choices. It predates the ChatGPT public preview.",
-        url: react,
-      },
-      {
-        year: "2023",
-        title: "Models request functions in JSON",
-        body: "OpenAI introduces API function calling. The model emits arguments for a named function and the application can execute it.",
-        url: toolApi,
-      },
-      {
-        year: "2025",
-        title: "Some tools move behind the API",
-        body: "The Responses API launches with built-in web search and file search. An application can also keep its own tool execution explicit.",
-        url: "https://openai.com/index/new-tools-for-building-agents/",
-      },
-    ],
-    technical: "The June 7 openings miss the user's 13:00 UTC cutoff. The model sees that result and can check June 8 before requesting a booking. Python pairs each result with its call ID and saves the unfinished turn for restart. Compaction reduces the history sent on the next request while keeping the full record and the evidence of the booking.",
-    code: `# Core loop adapted from notebook 04.
-def run_turn(history, tools, functions, remaining):
-    while True:
-        options = {"tools": tools, "parallel_tool_calls": False} if remaining > 0 else {}
-        response = client.responses.create(
-            model=MODEL, input=history, instructions=instructions, store=False, **options
-        )
-        history.extend(item.to_dict(mode="json", exclude_none=True) for item in response.output)
-        calls = [item for item in response.output if item.type == "function_call"]
-        if not calls:
-            return response.output_text
+  tools: {
+    technical: "The application advertises a date string, calls local Python and serializes its return value. Notebook 03 pairs the observation with its call ID and sends it back alongside the preceding response items.",
+    code: `from agent_unrolled.calendar import available_slots, open_calendar
 
-        call, = calls
-        result = functions[call.name](**json.loads(call.arguments))
-        history.append({
-            "type": "function_call_output", "call_id": call.call_id,
-            "output": json.dumps(result),
-        })
-        remaining -= 1`,
-    artifacts: [
-      { label: "One function call", path: "notebooks/03-tool-calling.ipynb" },
-      { label: "A model-directed calendar loop", path: "notebooks/04-agent-loop.ipynb" },
-      { label: "Restart an unfinished turn", path: "notebooks/05-session-restart.ipynb" },
-      { label: "Compact old context", path: "notebooks/06-context-compaction.ipynb" },
-    ],
-    sources: [
-      { label: "OpenAI function calling", url: "https://developers.openai.com/api/docs/guides/function-calling" },
-      { label: "smolagents loop source", url: "https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607" },
-      { label: "LangGraph checkpointers", url: "https://docs.langchain.com/oss/python/langgraph/checkpointers" },
-    ],
+db = open_calendar()
+print(available_slots(db, "2027-06-07"))
+# {'day': '2027-06-07', 'times': ['09:00', '12:00']}
+db.close()`,
+    artifacts: [{label:"One function call",path:"notebooks/03-tool-calling.ipynb"},{label:"Calendar implementation",path:"agent_unrolled/calendar.py"}],
+    sources: [{label:"Function calling guide",url:"https://developers.openai.com/api/docs/guides/function-calling"},{label:"Hosted tools in the Responses API",url:"https://openai.com/index/new-tools-for-building-agents/"}],
   },
-  {
-    summary: "In an early swarm simulation, a flock formed from each bird following its neighbors. Modern agent teams can coordinate through messages, handoffs, or shared work. In a 2026 compiler project, coding agents used a Git repository to claim tasks, and tests told them when their changes worked together.",
-    change: "Separate actors can hold distinct context and tools and communicate through a defined handoff or shared state.",
-    limit: "More actors add communication, cost, and ways to disagree. Access to shared resources, termination, and responsibility for a final action still need a design.",
-    milestones: [
-      {
-        year: "1987",
-        title: "Flocking emerges from local rules",
-        body: "Craig Reynolds publishes Boids, in which simulated birds follow local rules for avoiding collisions, matching velocity, and staying near flockmates.",
-        url: "https://www.red3d.com/cwr/papers/1987/boids.html",
-      },
-      {
-        year: "2023",
-        title: "Agents communicate through conversation",
-        body: "The AutoGen paper describes configurable agents that can combine language models, tools, and human input in a shared workflow.",
-        url: "https://arxiv.org/abs/2308.08155",
-      },
-      {
-        year: "2024",
-        title: "Handoffs become a runnable pattern",
-        body: "OpenAI's experimental Swarm repository illustrates how one agent can hand control to another. Local-rule swarm simulation is a separate coordination pattern.",
-        url: "https://github.com/openai/swarm",
-      },
-      {
-        year: "2026",
-        title: "A compiler becomes shared work",
-        body: "Nicholas Carlini describes a team of Claude instances working in separate copies of one compiler repository. Task locks helped divide the work, while shared tests exposed integration failures.",
-        url: "https://www.anthropic.com/engineering/building-c-compiler",
-      },
-    ],
-    technical: "The browser shows central collection and peer exchange. In the first, a coordinator gathers organizer, Jo, and room availability. In the second, neighbors share their candidate slots. The Python script runs the peer rule. Two rounds propagate the room's constraint to the organizer, leaving 15:00 UTC. Both designs use deterministic rules.",
-    code: `def exchange(availability, neighbors):
-    return {
-        peer: slots.intersection(*(availability[neighbor] for neighbor in neighbors[peer]))
-        for peer, slots in availability.items()
-    }`,
+  "tool-using-agents": {
+    technical: "Each step requests one decision. The host checks the call against the available tools, executes it, appends the result and decrements the budget. At zero it asks for a reply with tools withdrawn. The notebook supplies the client, session, tools and callback registry used below.",
+    code: `from agent_unrolled.loop import start_turn, step
+
+start_turn(state, question, max_tools=4)
+while state["pending"] is not None:
+    event = step(client, state, tools, functions, instructions)
+    if event["kind"] == "reply":
+        print(event["text"])
+        break
+    print(event["name"], event["result"])`,
     artifacts: [
-      { label: "Simulate peer availability", path: "examples/peer_availability.py" },
+      {label:"The agent loop",path:"notebooks/04-agent-loop.ipynb"},
+      {label:"Restart an unfinished turn",path:"notebooks/05-session-restart.ipynb"},
+      {label:"Compact repeated observations",path:"notebooks/06-context-compaction.ipynb"},
+      {label:"One decision in Python",path:"agent_unrolled/loop.py"},
     ],
-    sources: [
-      { label: "Compiler built by parallel agents", url: "https://github.com/anthropics/claudes-c-compiler" },
-      { label: "Boids rules and demos", url: "https://www.red3d.com/cwr/boids/" },
-      { label: "OpenAI Agents SDK handoffs", url: "https://openai.github.io/openai-agents-python/handoffs/" },
-    ],
+    sources: [{label:"ReAct",url:"https://arxiv.org/abs/2210.03629"},{label:"Compare the smolagents loop",url:"https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607"},{label:"LangGraph persistence",url:"https://docs.langchain.com/oss/python/langgraph/persistence"}],
   },
-];
+  "agent-teams": {
+    technical: "This runnable example uses two deterministic policies in place of live model calls. The parent can write to the calendar and the specialist can only read the room service. Both use the same bounded loop. Change shared to clear, full or timeout to compare traces.",
+    code: `from examples.delegation import schedule
+from agent_unrolled.calendar import open_calendar
+
+db = open_calendar()
+print(schedule(db, "shared"))
+db.close()`,
+    artifacts: [{label:"Follow the parent and specialist loops",path:"examples/delegation.py"}],
+    sources: [{label:"AutoGen",url:"https://arxiv.org/abs/2308.08155"},{label:"Agent handoffs",url:"https://openai.github.io/openai-agents-python/handoffs/"}],
+  },
+  coordination: {
+    technical: "Every peer intersects the previous round’s candidates with its neighbors’ candidates. For this fixed chain two rounds suffice, since the longest path is two edges. If a reply is missing, the figure waits for recovery before treating a time as confirmed.",
+    code: `from examples.peer_availability import (
+    AVAILABILITY, NEIGHBORS, exchange
+)
+
+slots = AVAILABILITY
+for _ in range(2):
+    slots = exchange(slots, NEIGHBORS)
+print(slots["organizer"])  # {'15:00'}`,
+    artifacts: [{label:"Peer availability simulation",path:"examples/peer_availability.py"}],
+    sources: [{label:"Flocks, Herds and Schools",url:"https://www.red3d.com/cwr/papers/1987/boids.html"},{label:"The compiler repository",url:"https://github.com/anthropics/claudes-c-compiler"}],
+  },
+};
