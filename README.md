@@ -1,47 +1,6 @@
-# Agent Unrolled
+# agent-unrolled
 
-Explore two centuries of AI on one continuous timeline. Scroll from the fitted line in 1805 through neural networks, attention and language models to sixteen coding agents sharing a repository in 2026. Each of the 21 milestones has an animated diagram and a link to its historical source.
-
-## Run the timeline
-
-From the repository root, start a local static server.
-
-```sh
-python -m http.server 3000 --directory site
-```
-
-Open [localhost:3000](http://localhost:3000). The site uses plain HTML, CSS, JavaScript and local fonts. It needs no install, build step or API key.
-
-- Scroll, swipe, drag the time axis or click a miniature to travel through the drawings. The left and right arrows step through the milestones. Home and End jump to the first and last.
-- Use Play to advance automatically. The Index lists all milestones and includes a reduced motion setting.
-- Open **Experiment & code** to try a related interactive example, inspect its mechanics or copy Python. Press Escape to return to the same point in time.
-
-The dates mark individual publications or releases. Each milestone gets equal space on the axis. Ideas overlap and several developed in parallel. The diagrams illustrate their structure. Each cited comparison uses the original study’s task and metric. The experiments use small teaching examples and can simplify or adapt the historical architecture.
-
-| Explore | What to watch |
-| --- | --- |
-| [Least squares](http://localhost:3000/#least-squares) | A fitted line minimizes squared prediction errors. |
-| [Decision trees](http://localhost:3000/#id3) and [support vector machines](http://localhost:3000/#svm) | Compare splits, margins and classification mistakes. |
-| [Recurrent networks](http://localhost:3000/#elman) and [LSTM](http://localhost:3000/#lstm) | Trace the path a signal takes across a sentence. |
-| [Attention](http://localhost:3000/#alignment) and [the Transformer](http://localhost:3000/#transformer) | Watch translation alignments turn into connections between tokens. |
-| [The agent loop](http://localhost:3000/#react/code) | See which decision runs next after a tool call. |
-| [Agents as tools](http://localhost:3000/#specialists) and [parallel agents](http://localhost:3000/#shared-work) | Follow a delegated query and compare it with work shared through a repository. |
-
-Edit dates, captions, links and experiment associations in [site/milestones.js](site/milestones.js). The [renderer](site/plot.js) draws the same geometry in the main view and the timeline. Drawings live in [foundations.js](site/foundations.js), [deep-art.js](site/deep-art.js) and [agent-art.js](site/agent-art.js). Longer explanations and code live in [scenes.js](site/scenes.js) and [chapters.js](site/chapters.js).
-
-## Run the Python artifacts
-
-The [examples](examples) directory contains standalone scripts using the Python 3.10+ standard library. Run them from the repository root.
-
-```sh
-./examples/classical.py
-./examples/sequences.py
-./examples/next_place.py
-./examples/delegation.py
-./examples/delegation.py timeout
-```
-
-The first script fits on 14 fictional invitations and scores the supervised models on eight separate cases. The second reproduces the word counts, retention and attention calculation. The third trains the four-word attention example. The last two commands compare a successful room check with a timeout. The specialist checks availability only. The scheduler writes to the sample people calendar.
+Build an LLM agent in Python from a single model call. Follow each pass through the loop as the model uses conversation history to choose a tool, ask for clarification, or return an answer.
 
 The first notebook asks for the capital of France. From the second notebook on, the same user wants to book 30 minutes with Jo. Each notebook adds one capability the previous version lacked. By the end, you can interrupt the process, reopen it, and inspect the meeting it actually recorded in a local SQLite calendar. The calendar contains sample availability for two people. All times are UTC.
 

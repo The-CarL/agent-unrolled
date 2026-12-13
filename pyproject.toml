@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-unrolled"
 version = "0.1.0"
-description = "Python artifacts for an interactive history of AI, from statistical learning to agent teams."
+description = "A runnable Jupyter walkthrough of an LLM agent loop."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
