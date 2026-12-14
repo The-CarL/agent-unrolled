@@ -1,47 +1,109 @@
 # agent-unrolled
 
-Build an LLM agent in Python from a single model call. Follow each pass through the loop as the model uses conversation history to choose a tool, ask for clarification, or return an answer.
+**How does one user message turn into several model calls?** Follow a request to book 30 minutes with Jo, from the first clarification to the row Python writes in SQLite.
 
-The first notebook asks for the capital of France. From the second notebook on, the same user wants to book 30 minutes with Jo. Each notebook adds one capability the previous version lacked. By the end, you can interrupt the process, reopen it, and inspect the meeting it actually recorded in a local SQLite calendar. The calendar contains sample availability for two people. All times are UTC.
+## Start here
 
-## Run the notebooks
-
-Use Python 3.10 or later. From a clone of this repository, you can launch the first notebook with uv:
+From a clone with Python 3.10+ and [uv](https://docs.astral.sh/uv/), run:
 
 ```bash
-uv run jupyter lab notebooks/01-inference.ipynb
+uv run python agent.py
 ```
 
-For the Jupyter Notebook interface, use `uv run --with notebook jupyter notebook notebooks/01-inference.ipynb`. With pip, activate a virtual environment, run `python -m pip install -e .`, and then `jupyter lab notebooks/01-inference.ipynb`.
+Open [agent.py](agent.py) alongside the output. The outer loop takes a user message. The inner loop asks the model what to do next. When it requests a function, Python runs it and returns the result with the same `call_id`. When the model replies in text, the turn ends.
 
-Choose **Restart Kernel and Run All Cells**. Each notebook runs independently and includes its saved output. The default **replay** mode supplies hand-authored model responses so the walk can run offline after installation. Python still executes the tools, records bookings, and writes and reloads the checkpoint.
+The two user messages produce **five responses, two lookups and one booking**. The first day has openings, but they're too early. The second has a 13:30 slot. Look for the last line: `Stored: [('2027-06-08T13:30Z',)]`. That's a query against the local calendar, independent of the assistant's reply. All times are UTC.
 
-## The walk
+**No key needed.** Replay uses scripted model decisions. The tools, SQLite writes and checkpoint reads are real. After installing dependencies, replay works offline.
 
-| Module | What you can see in the code |
+## Watch the same booking
+
+Open [site/index.html](site/index.html) in a browser **from the downloaded repository**. No server, install or API key. GitHub's file view shows the HTML source.
+
+![The booking step: highlighted Python call, changed calendar slot and paired tool result](site/trace-preview.png)
+
+Step forward with **→** or press **Play**. At step 4, compare the calendar with **Inspect JSON**: you can see June 8, but the model has only seen June 7. At step 6, the calendar changes before the confirmation appears. **Compare runs** jumps to the outcome of any experiment.
+
+The viewer plays back [recorded runs](experiments/export.py) of [loop.py](agent_unrolled/loop.py), the resumable version of the short script. Its highlighted lines come from that file.
+
+## Walk through the code
+
+```bash
+uv run jupyter lab notebooks/00-short-walk.ipynb
+```
+
+Choose **Restart Kernel and Run All Cells**. Each notebook stands alone and includes saved output. With pip, activate a virtual environment, run `python -m pip install -e .`, then `jupyter lab notebooks/00-short-walk.ipynb`.
+
+| Notebook | Question to follow |
 | --- | --- |
-| [01 · One inference](notebooks/01-inference.ipynb) | One string goes into a single OpenAI Responses call and text comes back. Inspect what the application supplies and where `instructions` fits. |
-| [02 · From Q&A to a chatbot](notebooks/02-chat-history.ipynb) | Put inference inside a read/reply loop. Try the same two messages with independent requests, then send a message list and see what “June 7 or 8” refers to. |
-| [03 · One tool call](notebooks/03-tool-calling.ipynb) | Write a local availability lookup, expose its argument schema, execute the model's request, and match the result by call ID. |
-| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Keep chatting until `/exit`. Inside one turn the model can check another date, book a slot, ask for clarification, or return an answer. Inspect the calendar after the reply. |
-| [05 · Session restart](notebooks/05-session-restart.ipynb) | Stop after two availability checks, reopen the calendar and conversation from disk, and resume with the remaining tool budget. |
-| [06 · Context compaction](notebooks/06-context-compaction.ipynb) | Drop a redundant availability read from the next model input. Keep the booking, the observations around it, and the unfinished turn. |
+| [00 · The short walk](notebooks/00-short-walk.ipynb) | How do all six pieces fit together in one notebook? |
+| [01 · One inference](notebooks/01-inference.ipynb) | What goes into a single model call? |
+| [02 · Chat history](notebooks/02-chat-history.ipynb) | How does the model know what “June 7 or 8” refers to? |
+| [03 · One tool call](notebooks/03-tool-calling.ipynb) | Who runs the calendar function, and how does its result get back? |
+| [04 · The agent loop](notebooks/04-agent-loop.ipynb) | Why can one turn contain two reads and a write? |
+| [05 · Session restart](notebooks/05-session-restart.ipynb) | Can you quit after the reads and resume with the right tool budget? |
+| [06 · Context compaction](notebooks/06-context-compaction.ipynb) | Which repeated observation can you omit without losing a fresh check or a write? |
 
-Follow the second user turn in modules 02 through 05. The user specifies **June 7 or 8, 2027, at or after 13:00 UTC**. June 7 has openings, but both are too early. June 8 has two eligible times. The agent can use that first result to decide to check the second day, then call the booking tool and give the user a confirmation. The replay takes this path. In live mode the model chooses its own actions.
+## Change the calendar
 
-The build order lets you inspect each capability on its own. Historically, the pieces overlapped. ReAct demonstrated an action-and-observation loop in 2022. In 2023, role-tagged chat messages and structured function calls became familiar API primitives. [ReAct](https://arxiv.org/abs/2210.03629) · [Chat Completions launch](https://openai.com/index/introducing-chatgpt-and-whisper-apis/) · [Function calling launch](https://openai.com/index/function-calling-and-other-api-updates/)
+```bash
+uv run python -m experiments.evaluate
+uv run python -m experiments.evaluate --case failure --json
+```
+
+Each case starts with a fresh calendar. The user asks for the **earliest** shared opening on June 7 or 8, 2027, at or after 13:00. Predict the outcome before you run it.
+
+| Case | What changes | What fixed replay does |
+| --- | --- | --- |
+| `default` | Original calendar | Books June 8 at 13:30. **Pass.** |
+| `earlier` | Add June 7 at 13:30 | Misses the earlier day. |
+| `removed` | Remove June 8 at 13:30 | Requests the missing slot instead of 15:00. |
+| `none` | Remove all qualifying slots | Attempts a write even though the calendar should stay empty. |
+| `failure` | June 8 lookup times out once | Books the right time without evidence it was free. |
+| `budget` | Allow two actions | Spends both on reads and stops when the script expects another tool. |
+
+**Five failures are intentional.** The same script cannot adapt to changed observations. The [grader](experiments/evaluate.py) checks stored rows, attempted writes and prior lookups. It doesn't score the wording of a reply or measure a live model's ability. For a useful exercise, compare `default` with `failure`: the two calendars end up identical. Which message makes their grades different?
+
+## Optional labs
+
+Run any file directly, for example `uv run python labs/08-recovery.py`. Each uses local data and assertions. Where Python chooses a policy, the code shows the choice explicitly.
+
+| Lab | What to look for |
+| --- | --- |
+| [07 · Permissions](labs/07-permissions.py) | Reject a write when the user only asked to check. |
+| [08 · Recovery](labs/08-recovery.py) | Lose a receipt after commit, reopen SQLite and recover it without rebooking. |
+| [09 · Observability](labs/09-observability.py) | Time local steps and count responses, actions and history items. |
+| [10 · Evaluations](labs/10-evaluations.py) | Catch a lucky booking that passes a row-only check. |
+| [11 · Planning](labs/11-planning.py) | Compare reading both days with stopping after a qualifying first day. |
+| [12 · Retrieval](labs/12-retrieval.py) | Bring Jo's preference into the request and see which time qualifies. |
+| [13 · Delegation](labs/13-delegation.py) | Give a helper its own history and read-only access. |
+| [14 · Parallelism](labs/14-parallelism.py) | Run two reads concurrently, then make one serial write. |
+| [15 · Harness](labs/15-harness.py) | Combine step limits, write checks, checkpoints and a calendar audit. |
 
 ## Try a live model
 
-Set `OPENAI_API_KEY` in your shell, then enable live mode before launching Jupyter:
+Set `OPENAI_API_KEY` and choose a function-calling Responses model with `OPENAI_MODEL` in your shell. Live requests can incur charges. The example calendar stays local.
 
 ```bash
-export AGENT_UNROLLED_MODE=live
-uv run jupyter lab notebooks/01-inference.ipynb
+AGENT_UNROLLED_MODE=live uv run python agent.py
+AGENT_UNROLLED_MODE=live uv run jupyter lab notebooks/04-agent-loop.ipynb
+uv run python -m experiments.evaluate --case earlier --live
 ```
 
-The live path uses `OpenAI()` and the Responses API. The default model is `gpt-6-luna`. Set `OPENAI_MODEL` to try another Responses model with function calling. The calendar stays local in both modes. In module 04, set `interactive = True` in the chat cell to type your own turns. Enter `/exit` to close the session.
+In notebook 04, set `interactive = True` in the optional chat cell to type your own messages. Enter `/exit` to finish. Live decisions can differ from replay. The experiment runner requires its own `--live` flag even if the environment selects live mode. The browser viewer always uses offline data.
 
-## Compare with an open-source runtime
+## Find the loop in larger systems
 
-Pause after the first day's availability comes back. Where can you see the user's time constraint, the observation, and the tools available for the next decision in [smolagents](https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607)? Then take the interruption from module 05 and trace the equivalent [LangGraph checkpoint](https://docs.langchain.com/oss/python/langgraph/persistence). Which state would you inspect to tell whether the meeting was already booked?
+- After a tool returns, follow [smolagents' step loop](https://github.com/huggingface/smolagents/blob/474bb3314bb6b6e18d8a743f5f6582c06dd3b6e2/src/smolagents/agents.py#L542-L607) and [the OpenAI Agents SDK's next-step branches](https://github.com/openai/openai-agents-python/blob/bad1b666776cb63989639ea02151fdad612818fb/src/agents/run.py#L1360-L1376). Where does each decide to continue?
+- In [Codex's turn loop](https://github.com/openai/codex/blob/8b7448bd1489ccff187abb4d59a35809f9fd020d/codex-rs/core/src/session/turn.rs#L702-L798), which signals besides the model can trigger another step?
+- Compare notebook 05 with [LangGraph checkpoints](https://docs.langchain.com/oss/python/langgraph/persistence). What would you inspect to distinguish an interrupted turn from a completed write?
+
+For the history behind the exercise, see [ReAct](https://arxiv.org/abs/2210.03629), [chat messages](https://openai.com/index/introducing-chatgpt-and-whisper-apis/) and [function calling](https://openai.com/index/function-calling-and-other-api-updates/).
+
+## Verify a change
+
+```bash
+uv run python -m unittest discover -v
+```
+
+The tests run the notebooks in fresh interpreters, exercise the scripts and check that the viewer matches the replay output and Python source. After changing the loop or scenarios, run `uv run python -m experiments.export` to regenerate the viewer data. Use `--check` to detect stale data without writing it.

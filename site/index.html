@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Unrolled · Trace explorer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="traces.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="35" height="32" viewBox="0 0 35 32" fill="none" aria-hidden="true">
+          <path d="M2 9h19a7 7 0 1 1 0 14H12a7 7 0 1 1 0-14M23 23h10" stroke="currentColor" stroke-width="3.5"/>
+          <path d="M14 4l5 5-5 5" stroke="#e55026" stroke-width="3.5"/>
+        </svg>
+        Agent Unrolled
+      </div>
+      <span class="divider"></span><span class="quiet">Trace explorer</span>
+      <button id="about" class="link">How it works</button>
+      <a href="https://github.com/The-CarL/agent-unrolled" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Offline replay</div>
+        <h1>Book 30 minutes with Jo</h1>
+        <p>Follow the model requests, Python tools and calendar changes, one step at a time.</p>
+      </div>
+      <div class="choose">
+        <label for="scenario">Scenario</label>
+        <div class="controls">
+          <select id="scenario"></select>
+          <button id="compare">Compare runs</button>
+        </div>
+      </div>
+    </div>
+    <section class="player card" aria-label="Replay controls">
+      <div class="controls toolbar">
+        <button class="icon" id="restart" title="Go to start" aria-label="Go to start">↺</button>
+        <button class="icon" id="prev" title="Previous step (←)" aria-label="Previous step">←</button>
+        <button class="primary" id="play">▶ Play</button>
+        <button id="next" title="Next step (→)">Next →</button>
+        <span class="mono" id="counter"></span>
+      </div>
+      <nav id="timeline" aria-label="Execution steps"></nav>
+    </section>
+    <div class="panels">
+      <div class="column">
+        <section class="card decision" aria-labelledby="heading">
+          <div class="row"><h2 id="heading">Execution</h2><span class="tag" id="kind"></span></div>
+          <div aria-live="polite" aria-atomic="true">
+            <h3 id="title"></h3>
+            <p id="description"></p>
+          </div>
+          <div id="observed"></div>
+        </section>
+        <section class="card source" aria-labelledby="file">
+          <div class="row"><h2 id="file"><b>&lt;/&gt;</b> agent_unrolled/loop.py</h2><button class="link" id="full">Full source ↗</button></div>
+          <pre tabindex="0" aria-label="Current Python lines" id="code"></pre>
+        </section>
+      </div>
+      <div class="column">
+        <section class="card" aria-labelledby="schedule">
+          <div class="row"><h2 id="schedule">Shared calendar</h2><span class="mono">June 2027 · UTC</span></div>
+          <div id="days"></div>
+          <div class="legend"><span>Free</span><span id="cutoff">Before 13:00</span><span>Booked</span></div>
+        </section>
+        <section class="card" aria-labelledby="history">
+          <div class="row"><h2 id="history">Context</h2><button class="link" id="json">Inspect JSON ↗</button></div>
+          <div class="summary" id="summary"></div>
+          <div id="items" tabindex="0" aria-label="Conversation history"></div>
+        </section>
+      </div>
+    </div>
+    <footer><span>Scripted choices · Recorded SQLite results</span><span>← → Step &nbsp; / &nbsp; Space Play or pause</span></footer>
+    <noscript>Enable JavaScript to step through the offline traces.</noscript>
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="row"><h2 id="detailTitle"></h2><button id="close" class="icon" aria-label="Close dialog">×</button></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
