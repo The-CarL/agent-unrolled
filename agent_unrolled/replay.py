@@ -1,134 +1,111 @@
-"""Scripted API responses for the notebook examples."""
-
+"""Offline teaching fixture. The rules below simulate decisions for known prompts only."""
 import json
-from dataclasses import dataclass
 
 from openai.types.responses import Response
 
-
-CLARIFICATION = "Which days and times work for you?"
-CONFIRMATION = "Booked 30 minutes with Jo on June 8, 2027, from 13:30 to 14:00 UTC."
+from .examples import ASK, BOOK, CHECK, DAYS, FIND, WINDOW
 
 
-@dataclass(frozen=True)
-class ToolRequest:
-    key: str
-    name: str
-    args: dict
+def observations(turn):
+    """Pair every request with the result Python actually returned."""
+    calls = [item for item in turn if item.get("type") == "function_call"]
+    outputs = [item for item in turn if item.get("type") == "function_call_output"]
+    if len(calls) != len(outputs):
+        raise ValueError("Missing tool request or observation.")
+    for call, output in zip(calls, outputs):
+        if call["call_id"] != output["call_id"]:
+            raise ValueError("Tool result has the wrong call ID.")
+        result = json.loads(output["output"])
+        if call["name"] == "available_slots" and "error" not in result:
+            if result["day"] != json.loads(call["arguments"])["day"]:
+                raise ValueError("The result belongs to a different day.")
+        yield call["name"], result
 
 
-FIRST_DAY = ToolRequest("june_7", "available_slots", {"day": "2027-06-07"})
-SECOND_DAY = ToolRequest("june_8", "available_slots", {"day": "2027-06-08"})
-BOOK = ToolRequest("booking", "book_meeting", {"day": "2027-06-08", "time": "13:30"})
-BOOKING_TURN = (FIRST_DAY, SECOND_DAY, BOOK, CONFIRMATION)
+def decide(items, available):
+    users = [i for i, item in enumerate(items) if item.get("role") == "user"]
+    if not users:
+        raise ValueError("Replay needs the user's request in the transcript.")
+    question = items[users[-1]]["content"]
+    if question == "What is the capital of France?":
+        return "Paris."
+    if question == "What is its population?":
+        return "Which place do you mean?"
+    if question == FIND:
+        return ASK
+    if question == WINDOW:
+        if len(users) < 2 or items[users[-2]]["content"] != FIND:
+            return "Who are you meeting, and for how long?"
+    elif question not in (BOOK, CHECK):
+        raise ValueError("Unknown replay prompt. Use the example text or switch to live mode.")
 
-SCENARIOS = {
-    "inference": ("Paris.",),
-    "single_turn": (CLARIFICATION, "Who are you meeting, and for how long?"),
-    "chat": (
-        CLARIFICATION,
-        "You need 30 minutes with Jo on June 7 or 8 from 13:00 UTC onward. "
-        "I need calendar access to check those times and book a meeting.",
-    ),
-    "tool": (
-        FIRST_DAY,
-        "The openings on June 7 are 09:00 and 12:00 UTC. Both are before 13:00.",
-    ),
-    "loop": (CLARIFICATION, *BOOKING_TURN),
-    "resume": BOOKING_TURN,
-    "resume_after_two": (BOOK, CONFIRMATION),
-    "blocked": (
-        FIRST_DAY,
-        "There are no openings from 13:00 UTC on June 7. The meeting is still unbooked.",
-    ),
-}
+    slots = {}
+    for name, result in observations(items[users[-1] + 1:]):
+        if "error" in result:
+            return f"I stopped. {result['error']}"
+        if name == "book_meeting":
+            if result.get("status") == "booked" and result.get("meeting_id"):
+                return f"Booked with Jo. Receipt {result['meeting_id']}"
+            return "I couldn't verify the booking."
+        slots[result["day"]] = result["times"]
+
+    if question == CHECK:
+        if DAYS[1] in slots:
+            return "June 8 openings (UTC) — " + (", ".join(slots[DAYS[1]]) or "none")
+        if "available_slots" in available:
+            return "available_slots", {"day": DAYS[1]}
+        return "I need calendar access to check again."
+
+    for day in DAYS:
+        if day not in slots:
+            if "available_slots" in available:
+                return "available_slots", {"day": day}
+            if slots:
+                return "No qualifying time on June 7. June 8 is still unchecked."
+            return "I need calendar access to find 30 minutes with Jo."
+        times = sorted(time for time in slots[day] if time >= "13:00")
+        if times:
+            if question == BOOK and "book_meeting" in available:
+                return "book_meeting", {"day": day, "time": times[0]}
+            suffix = " No booking made." if question == BOOK else ""
+            return f"Earliest opening with Jo is {day} at {times[0]} UTC.{suffix}"
+    return "Neither day has a qualifying opening."
 
 
 class ReplayClient:
-    """Return real SDK Responses from a fixed sequence without an HTTP client."""
+    """Match the SDK's Responses interface without HTTP or a hidden step counter."""
 
-    def __init__(self, scenario):
-        try:
-            self._steps = SCENARIOS[scenario]
-        except KeyError:
-            raise ValueError(f"Unknown replay scenario {scenario!r}.") from None
-        self._scenario = scenario
-        self._next_step = 0
+    def __init__(self):
         self.responses = self
 
-    def create(self, *, model, input=None, tools=None, tool_choice="auto", parallel_tool_calls=False, **_):
-        if self._next_step == len(self._steps):
-            raise RuntimeError(f"Replay scenario {self._scenario!r} is exhausted. Make a fresh client.")
-
-        tools = tools or []
-        forced_name = tool_choice.get("name") if isinstance(tool_choice, dict) else None
-        step = self._steps[self._next_step]
-
-        if isinstance(step, ToolRequest):
-            available = {tool.get("name") for tool in tools if tool.get("type") == "function"}
-            if (
-                step.name not in available
-                or tool_choice == "none"
-                or forced_name not in {None, step.name}
-            ):
-                raise RuntimeError(f"Replay scenario {self._scenario!r} expects the {step.name!r} tool.")
+    def create(self, *, model, input, tools=None, tool_choice="auto", **options):
+        items = [{"role": "user", "content": input}] if isinstance(input, str) else input
+        available = {tool["name"] for tool in tools or []}
+        if tool_choice == "none":
+            available.clear()
+        choice = decide(items, available)
+        key = str(len(items))
+        if isinstance(choice, str):
+            if tool_choice == "required" or isinstance(tool_choice, dict):
+                raise ValueError("The fixture has no matching tool call.")
             item = {
-                "type": "function_call",
-                "id": f"fc_replay_{step.key}",
-                "call_id": f"call_replay_{step.key}",
-                "name": step.name,
-                "arguments": json.dumps(step.args),
-                "status": "completed",
+                "type": "message", "id": "msg_" + key, "role": "assistant",
+                "content": [{"type": "output_text", "text": choice, "annotations": []}],
             }
         else:
-            if tool_choice == "required" or forced_name:
-                raise RuntimeError(f"Replay scenario {self._scenario!r} expects a text reply at this step.")
-            if step == CONFIRMATION:
-                booking_id = self._booking_id(input)
-                if booking_id:
-                    step = f"{CONFIRMATION} Booking ID: {booking_id}"
-                else:
-                    step = "I couldn't confirm a booking for June 8 at 13:30 UTC."
+            name, args = choice
+            if isinstance(tool_choice, dict) and tool_choice["name"] != name:
+                raise ValueError("The fixture expects a different tool.")
+            used = {i.get("call_id") for i in items}
+            while "call_" + key in used:
+                key += "_a"
             item = {
-                "type": "message",
-                "id": f"msg_replay_{self._scenario}_{self._next_step}",
-                "role": "assistant",
-                "status": "completed",
-                "content": [{"type": "output_text", "text": step, "annotations": []}],
+                "type": "function_call", "name": name, "id": "fc_" + key,
+                "call_id": "call_" + key, "arguments": json.dumps(args),
             }
-
-        response = Response.model_validate({
-            "object": "response",
-            "id": f"resp_replay_{self._scenario}_{self._next_step}",
-            "created_at": 0,
-            "status": "completed",
-            "model": model,
-            "output": [item],
-            "parallel_tool_calls": parallel_tool_calls,
-            "tool_choice": tool_choice,
-            "tools": tools,
+        return Response.model_validate({
+            "object": "response", "id": "resp_" + key, "created_at": 0,
+            "model": model, "status": "completed", "tools": tools or [],
+            "tool_choice": tool_choice, "parallel_tool_calls": False,
+            "output": [dict(item, status="completed")],
         })
-        self._next_step += 1
-        return response
-
-    @staticmethod
-    def _booking_id(items):
-        if not isinstance(items, list):
-            return None
-        for item in reversed(items):
-            if item.get("type") != "function_call_output":
-                continue
-            if item["call_id"] != f"call_replay_{BOOK.key}":
-                return None
-            try:
-                receipt = json.loads(item["output"])
-            except (TypeError, ValueError):
-                return None
-            if (
-                isinstance(receipt, dict)
-                and receipt.get("status") == "booked"
-                and all(receipt.get(k) == v for k, v in BOOK.args.items())
-            ):
-                return receipt.get("meeting_id")
-            return None
-        return None

@@ -11,8 +11,12 @@ requires-python = ">=3.10"
 dependencies = [
     "ipykernel>=6,<8",
     "jupyterlab>=4,<5",
+    "notebook>=7,<8",
     "openai>=2.8.1,<4",
 ]
 
 [tool.setuptools]
 packages = ["agent_unrolled"]
+
+[dependency-groups]
+dev = ["nbclient>=0.10,<1", "nbformat>=5.10,<6"]

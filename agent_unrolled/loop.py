@@ -1,7 +1,9 @@
 """One model decision per step. The notebook decides when to take another."""
 
 import json
+from uuid import uuid4
 
+from .model import reply_text
 from .session import compact_history
 
 
@@ -13,7 +15,9 @@ def start_turn(state, question, max_tools=4):
     if type(max_tools) is not int or max_tools < 0:
         raise ValueError("max_tools must be a nonnegative integer.")
     messages = state["messages"]
-    state["pending"] = {"start": len(messages), "remaining": max_tools}
+    state["pending"] = {
+        "start": len(messages), "remaining": max_tools, "request_id": uuid4().hex,
+    }
     messages.append({"role": "user", "content": question})
 
 
@@ -41,7 +45,16 @@ def step(client, state, tools, functions, instructions, *, compact=False):
     if not calls:
         messages.extend(items)
         state["pending"] = None
-        return {"kind": "reply", "text": response.output_text}
+        refused = any(
+            part.type == "refusal"
+            for item in response.output if item.type == "message"
+            for part in item.content
+        )
+        return {
+            "kind": "refusal" if refused else ("reply" if response.output_text else "empty"),
+            "text": reply_text(response),
+            "budget_exhausted": pending["remaining"] == 0,
+        }
 
     if len(calls) != 1 or calls[0].name not in {tool["name"] for tool in available}:
         raise RuntimeError("The model requested a tool outside this step's allowance.")

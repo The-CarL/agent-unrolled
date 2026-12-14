@@ -72,6 +72,7 @@ def compact_history(items):
         if item.get("role") == "user":
             kept.extend(step)
             kept.append(item)
+            latest.clear()  # A fresh user request can require fresh evidence.
             step = []
             continue
         step.append(item)
