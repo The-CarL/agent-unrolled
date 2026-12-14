@@ -73,6 +73,8 @@ def compact_history(items):
             kept.extend(step)
             kept.append(item)
             step = []
+            # A new request may explicitly ask for a fresh observation.
+            latest.clear()
             continue
         step.append(item)
         if item.get("type") == "function_call_output":
